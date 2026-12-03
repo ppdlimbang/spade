@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <title>Import Rekod Lama — SPaDe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="spade.css">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background:#f8fafc; color:#0f172a; padding:24px 14px 50px; }
+    .import-shell { max-width:900px; margin:0 auto; }
+    .import-card { background:#fff; border:1px solid #e2e8f0; border-radius:28px; padding:clamp(22px,4vw,42px); box-shadow:0 25px 50px -12px rgba(15,23,42,.12); }
+    .import-head { margin-bottom:26px; }
+    .import-head h1 { font-size:clamp(26px,5vw,38px); letter-spacing:-.04em; }
+    .import-head p, .hint { color:#64748b; line-height:1.65; font-size:14px; margin-top:8px; }
+    .import-form { display:grid; gap:14px; max-width:520px; }
+    .import-form label { display:grid; gap:6px; font-size:13px; font-weight:700; }
+    .import-form input[type=email], .import-form input[type=password], .import-form input[type=file] { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:11px; font:inherit; }
+    .import-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:16px; }
+    .check-row { display:flex; align-items:flex-start; gap:9px; margin-top:18px; font-size:13px; color:#475569; line-height:1.5; }
+    .check-row input { margin-top:3px; }
+    #status { display:none; margin-top:18px; padding:13px 16px; border-radius:12px; font-size:13px; line-height:1.5; }
+    #status.show { display:block; }
+    #status.error { color:#991b1b; background:#fef2f2; border:1px solid #fecaca; }
+    #status.info { color:#3730a3; background:#eef2ff; border:1px solid #c7d2fe; }
+    #status.success { color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; }
+    #preview { margin-top:24px; overflow-x:auto; }
+    #preview table { width:100%; border-collapse:collapse; font-size:12px; }
+    #preview th, #preview td { text-align:left; vertical-align:top; padding:9px; border-bottom:1px solid #e2e8f0; }
+    #preview th { color:#64748b; background:#f8fafc; }
+    .hidden { display:none !important; }
+    @media(max-width:600px) { .import-card { border-radius:22px; } }
+  </style>
+  <script type="module" src="import-data.js"></script>
+</head>
+<body>
+  <main class="import-shell">
+    <section class="import-card">
+      <div class="import-head">
+        <a class="nav-btn" href="index.html">← Kembali ke SPaDe</a>
+        <h1 style="margin-top:22px;">Import rekod eBuletin lama</h1>
+        <p>Import 89 rekod daripada CSV ke Firestore. Pautan gambar Google Drive daripada CSV akan disimpan bersama rekod; ZIP gambar tidak perlu dimuat naik ke Firebase Storage.</p>
+      </div>
+
+      <form id="loginForm" class="import-form">
+        <label>Email staf
+          <input id="email" type="email" autocomplete="username" required>
+        </label>
+        <label>Kata laluan staf
+          <input id="password" type="password" autocomplete="current-password" required>
+        </label>
+        <div class="import-actions">
+          <button class="btn btn-primary" type="submit">Log masuk staf</button>
+          <button id="logoutButton" class="btn btn-outline hidden" type="button">Log keluar</button>
+        </div>
+      </form>
+
+      <div id="staffState" class="hint" aria-live="polite">Log masuk menggunakan akaun staf SPaDe. Kelayakan hanya digunakan dalam sesi ini.</div>
+
+      <div id="importPanel" class="hidden">
+        <label class="import-form" style="max-width:100%;margin-top:22px;">Pilih fail CSV
+          <input id="csvFile" type="file" accept=".csv,text/csv">
+        </label>
+        <p class="hint">Dokumen baharu menggunakan ID asal daripada CSV. Jika ID yang sama sudah wujud dalam Firestore, rekod itu akan dilangkau tanpa ditindih.</p>
+        <div id="preview"></div>
+        <label class="check-row"><input id="confirmImport" type="checkbox"> <span>Saya sahkan data CSV ini betul dan mahu memasukkannya ke projek Firebase SPaDe.</span></label>
+        <div class="import-actions">
+          <button id="importButton" class="btn btn-primary" type="button" disabled>Import ke Firestore</button>
+        </div>
+      </div>
+      <div id="status" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <title>Muat Turun — SPaDe PPD Limbang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="spade.css?v=editorial-20261126">
+  <script type="module" src="spade.js?v=editorial-20261126"></script>
+</head>
+<body data-page="muatturun">
+<div class="app-shell">
+  <header class="hero-banner legacy-hero">
+    <div class="hero-top-left glass-pill"><span>✨</span> Selamat Datang</div>
+    <div class="hero-top-right">
+      <span class="glass-pill"><span class="online-dot"></span> ONLINE</span>
+      <span class="glass-pill">SPADE V5.11</span>
+      <button id="authButton" type="button" class="glass-pill auth-pill" onclick="window.handleAuthAction()">Log masuk staf</button>
+    </div>
+    <div class="banner-center">
+      <h1>SPaDe</h1>
+      <div class="sub1">SISTEM PENGUMPULAN DATA EBULETIN</div>
+      <div class="sub2">PEJABAT PENDIDIKAN DAERAH LIMBANG</div>
+    </div>
+    <div class="hero-bottom-glow" aria-hidden="true"></div></header>
+  <nav class="nav-wrap" aria-label="Navigasi utama">
+    <div class="nav-bar">
+      <a class="nav-btn" href="index.html">📰 Feed eBuletin</a>
+      <a class="nav-btn" href="pengisian.html">➕ Pengisian</a>
+      <a class="nav-btn" href="tetapan.html">⚙️ Tetapan</a>
+      <a class="nav-btn" href="analitik.html">📊 Analitik</a>
+      <a class="nav-btn active" href="muat-turun.html" aria-current="page">⬇️ Muat Turun</a>
+      <a class="nav-btn" href="kenali.html">ℹ️ Kenali SPaDe</a>
+    </div>
+  </nav>
+  <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+  <section id="tab-muatturun" class="tab-panel active">
+    <div class="surface-card library-panel">
+      <div class="section-head">
+        <div class="section-title"><div><span class="library-eyebrow">ARKIB DIGITAL · PPD LIMBANG</span><h2>Buletin Suku Tahunan</h2><p>Catatan program, warga dan pencapaian pendidikan daerah.</p></div></div>
+        <select id="bookYearSelect" class="select" onchange="window.renderBookshelf()"></select>
+      </div>
+      <div id="bookshelfGrid" class="bookshelf-grid"></div>
+    </div>
+
+    <div class="surface-card">
+      <div class="section-head">
+        <div class="section-title">
+          <div class="accent-bar"></div>
+          <div>
+            <h2>Muat Turun One Page Report (OPR) & Eksport Data Mengikut Sektor</h2>
+            <p>Pilih sektor dan tahun untuk menjana One Page Report (PDF A4) yang kemas atau muat turun fail CSV</p>
+          </div>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <select id="expSector" class="select"><option value="ALL">Semua Sektor / Unit</option></select>
+        <select id="expYear" class="select"><option value="ALL">Semua Tahun</option></select>
+        <button type="button" class="btn btn-primary" onclick="window.openSectorOPR()">📄 Jana One Page Report (OPR)</button>
+        <button type="button" class="btn btn-emerald" onclick="window.exportCSV()">📥 Muat Turun CSV</button>
+      </div>
+    </div>
+  </section>
+</div>
+<!-- MODAL BUTIRAN -->
+<div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('detailModal')">
+  <div class="modal-box" id="detailModalBody"></div>
+</div>
+
+<!-- LOG MASUK STAF -->
+<div id="staffLoginModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('staffLoginModal')">
+  <div class="modal-box" style="max-width:420px;">
+    <h3 style="font-size:18px;font-weight:800;margin-bottom:8px;">Log masuk staf SPaDe</h3>
+    <p style="font-size:13px;color:#64748b;margin-bottom:16px;">Gunakan akaun staf yang didaftarkan oleh pentadbir SPaDe.</p>
+    <form onsubmit="window.handleStaffLogin(event)" class="form-grid">
+      <div class="field full"><label for="staffEmail">E-mel</label><input id="staffEmail" class="input" type="email" autocomplete="username" required></div>
+      <div class="field full"><label for="staffPassword">Kata laluan</label><input id="staffPassword" class="input" type="password" autocomplete="current-password" required></div>
+      <div class="field full"><p id="staffLoginError" style="color:#b91c1c;font-size:13px;"></p></div>
+      <div class="field full" style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="btn btn-outline" onclick="window.closeModal('staffLoginModal')">Batal</button><button id="staffLoginSubmit" type="submit" class="btn btn-primary">Log masuk</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL EDIT -->
+<div id="editModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('editModal')">
+  <div class="modal-box">
+    <h3 style="font-size:18px; font-weight:800; margin-bottom:14px;">✏️ Kemas Kini Rekod</h3>
+    <form onsubmit="window.handleUpdateRecord(event)" class="form-grid">
+      <input type="hidden" id="eId">
+      <div class="field full"><label>Tajuk Program</label><input id="eTajuk" class="input" maxlength="200" required></div>
+      <div class="field"><label>Sektor / Unit</label><select id="eSektor" class="select" required></select></div>
+      <div class="field"><label>Tempat</label><input id="eTempat" class="input" maxlength="200" required></div>
+      <div class="field"><label>Tarikh Mula</label><input id="eMula" type="date" class="input" required></div>
+      <div class="field"><label>Tarikh Tamat</label><input id="eTamat" type="date" class="input"></div>
+      <div class="field full"><label>Penerangan</label><textarea id="ePenerangan" class="textarea" rows="4" maxlength="5000" required></textarea></div>
+      <div class="field full" style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-outline" onclick="window.closeModal('editModal')">Batal</button>
+        <button id="btnSaveEdit" type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- OVERLAY BULETIN BOOK & ONE PAGE REPORT -->
+<div id="magazineOverlay">
+  <div class="mag-toolbar">
+    <div class="mag-toolbar-title"><span class="mag-brand-mark">S</span><div><strong id="magTitleBar">Buletin PPD Limbang</strong><small>ARKIB PENERBITAN DIGITAL</small></div></div>
+    <div class="mag-controls">
+      <button type="button" class="mag-btn mag-btn-print" onclick="window.print()">Cetak / Simpan PDF <span>↗</span></button>
+      <button type="button" class="mag-btn mag-btn-close" onclick="window.closeMagazine()"><span aria-hidden="true">×</span> Tutup</button>
+    </div>
+  </div>
+  <div id="magViewport"></div>
+</div>
+</body>
+</html>

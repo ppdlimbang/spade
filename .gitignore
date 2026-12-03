@@ -1,0 +1,11 @@
+preview-artifacts/
+node_modules/
+
+# Local data exports and archive backups
+Data_*Records.csv
+*Images_Storage*.zip
+file_*.pdf
+
+# Legacy source backups that are not part of the published site
+SPaDe.html
+spade_index_html*.html
