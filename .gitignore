@@ -1,5 +1,9 @@
 preview-artifacts/
 node_modules/
+.env
+.env.*
+!.env.example
+.neon/
 
 # Local data exports and archive backups
 Data_*Records.csv

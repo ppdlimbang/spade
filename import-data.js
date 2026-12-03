@@ -1,4 +1,4 @@
-import { subscribeAuth, signIn, logOut, isStaff, importLegacyActivities } from './firebase-client.js';
+import { subscribeAuth, signIn, logOut, isStaff, importLegacyActivities } from './backend-client.js';
 
 const loginForm = document.getElementById('loginForm');
 const emailInput = document.getElementById('email');
@@ -83,7 +83,7 @@ function readRecords(csvText) {
     const penerangan = value('description');
     if (!id || id.includes('/') || !mula || !tajuk || !sektor || !tempat) throw new Error(`Rekod CSV baris ${index + 2} tiada ID, tajuk, sektor, tarikh atau tempat.`);
     if (ids.has(id)) throw new Error(`ID pendua ditemui dalam CSV: ${id}`);
-    if (tajuk.length > 200 || tempat.length > 200 || penerangan.length > 5000) throw new Error(`Nilai melebihi had Firestore Rules pada baris ${index + 2}.`);
+    if (tajuk.length > 200 || tempat.length > 200 || penerangan.length > 5000) throw new Error(`Nilai melebihi had Neon SQL constraints pada baris ${index + 2}.`);
     ids.add(id);
     const pic = value('images').split(/\s*,\s*/).filter(Boolean).join(',');
     const likesValue = Number.parseInt(value('likes'), 10);
@@ -182,7 +182,7 @@ importButton.addEventListener('click', async () => {
   } catch (error) {
     showStatus(`Import gagal: ${error.message}`, 'error');
   } finally {
-    importButton.textContent = 'Import ke Firestore';
+    importButton.textContent = 'Import ke Neon';
     refreshImportButton();
   }
 });
