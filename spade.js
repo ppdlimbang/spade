@@ -7,9 +7,7 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
   var authUser = null;
   var isStaffUser = false;
   if (isFirebaseMode) {
-    var imageInput = document.getElementById("fImages");
     var photoNote = document.getElementById("photoCloudNote");
-    if (imageInput) imageInput.disabled = true;
     if (photoNote) photoNote.style.display = "block";
   }
   var SECTOR_ORDER = [
@@ -247,12 +245,20 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
   };
 
   window.handleImageFiles = function(files) {
-    if (isFirebaseMode) {
-      document.getElementById("fImages").value = "";
-      showStatus("Lampiran gambar belum disimpan ke Firestore. Firebase Storage memerlukan pelan Blaze; rekod teks boleh disimpan pada pelan percuma.", "error");
-      return;
+    var selectedFiles = Array.prototype.slice.call(files || []);
+    var availableSlots = 4 - pendingImages.length;
+    if (selectedFiles.length > availableSlots) {
+      showStatus("Maksimum 4 gambar boleh dilampirkan pada satu rekod.", "error");
     }
-    Array.prototype.slice.call(files || [], 0, 4 - pendingImages.length).forEach(function(file) {
+    selectedFiles.slice(0, availableSlots).forEach(function(file) {
+      if (!file.type || file.type.indexOf("image/") !== 0) {
+        showStatus("Pilih fail gambar sahaja.", "error");
+        return;
+      }
+      if (file.size > 12 * 1024 * 1024) {
+        showStatus("Saiz setiap gambar mestilah 12 MB atau kurang.", "error");
+        return;
+      }
       var reader = new FileReader();
       reader.onload = function(e) {
         var img = new Image();
@@ -264,10 +270,13 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
           pendingImages.push({ name: file.name, data: canvas.toDataURL("image/jpeg", 0.78) });
           window.renderImagePreviews();
         };
+        img.onerror = function() { showStatus("Gambar tidak dapat dibaca. Cuba fail gambar yang lain.", "error"); };
         img.src = e.target.result;
       };
+      reader.onerror = function() { showStatus("Gambar tidak dapat dibaca. Cuba fail gambar yang lain.", "error"); };
       reader.readAsDataURL(file);
     });
+    document.getElementById("fImages").value = "";
   };
 
   window.renderImagePreviews = function() {
@@ -282,14 +291,15 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
     if (isFirebaseMode) {
       if (!isStaffUser) { showStatus("Log masuk staf diperlukan untuk menghantar rekod.", "error"); return; }
       var firebaseBtn = document.getElementById("btnSubmitRecord");
-      firebaseBtn.disabled = true; firebaseBtn.textContent = "Menyimpan...";
+      firebaseBtn.disabled = true; firebaseBtn.textContent = pendingImages.length ? "Menyimpan rekod dan gambar..." : "Menyimpan...";
       firebaseApi.addSpadeActivity({
         tajuk: document.getElementById("fTajuk").value.trim(),
         sektor: document.getElementById("fSektor").value,
         tempat: document.getElementById("fTempat").value.trim(),
         mula: document.getElementById("fMula").value,
         tamat: document.getElementById("fTamat").value || document.getElementById("fMula").value,
-        penerangan: document.getElementById("fPenerangan").value.trim()
+        penerangan: document.getElementById("fPenerangan").value.trim(),
+        images: pendingImages
       }).then(function() {
         firebaseBtn.disabled = false; firebaseBtn.textContent = "Hantar & Simpan Rekod";
         document.getElementById("addRecordForm").reset();
@@ -298,7 +308,11 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
         window.loadAllData(true);
         window.switchTab("feed", document.querySelectorAll(".nav-btn")[0]);
       }).catch(function(err) {
-        showStatus("Rekod gagal disimpan: " + (err && err.message ? err.message : err), "error");
+        var detail = err && err.message ? err.message : String(err);
+        if (pendingImages.length && err && /^storage\//.test(err.code || "")) {
+          detail += " Pastikan Firebase Storage sudah diaktifkan pada pelan Blaze dan Storage Rules telah diterbitkan.";
+        }
+        showStatus("Rekod gagal disimpan: " + detail, "error");
       }).finally(function() { firebaseBtn.disabled = false; firebaseBtn.textContent = "Hantar & Simpan Rekod"; });
       return;
     }
