@@ -1,9 +1,9 @@
-let firebaseApi = null;
-try { firebaseApi = await import('./firebase-client.js'); }
-catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
+let backendApi = null;
+try { backendApi = await import('./backend-client.js'); }
+catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
 (function() {
   var isGasMode = typeof google !== "undefined" && !!google.script?.run;
-  var isFirebaseMode = !!firebaseApi && !isGasMode;
+  var isNeonMode = !!backendApi && !isGasMode;
   var authUser = null;
   var isStaffUser = false;
   var SECTOR_ORDER = [
@@ -24,6 +24,7 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
   var allRecords = [];
   var allFeedback = [];
   var pendingImages = [];
+  var pendingPdf = null;
   var imageProcessing = false;
   var carouselIdx = 0;
   var carouselTimer = null;
@@ -96,13 +97,13 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
   }
 
   window.loadAllData = function(showLoading) {
-    if (showLoading) showStatus(isFirebaseMode ? "Memuatkan rekod daripada Firebase..." : "Memuatkan data terkini daripada Google Sheets...", "info");
-    if (isFirebaseMode) {
-      Promise.all([firebaseApi.getSpadeActivities(), firebaseApi.getSpadeFeedback()])
+    if (showLoading) showStatus(isNeonMode ? "Memuatkan rekod daripada Neon..." : "Memuatkan data terkini daripada Google Sheets...", "info");
+    if (isNeonMode) {
+      Promise.all([backendApi.getSpadeActivities(), backendApi.getSpadeFeedback()])
         .then(function(results) {
           allRecords = results[0];
           allFeedback = results[1];
-          showStatus(allRecords.length ? "" : "Sambungan Firestore berjaya. Belum ada rekod aktiviti.", allRecords.length ? "" : "info");
+          showStatus(allRecords.length ? "" : "Sambungan Neon berjaya. Belum ada rekod aktiviti.", allRecords.length ? "" : "info");
           populateSelects();
           renderCarousel();
           window.renderFeedGrid();
@@ -112,7 +113,7 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
           window.renderFeedbackList();
         })
         .catch(function(err) {
-          showStatus("Firestore belum dapat membaca data. Semak Rules dan sambungan Internet: " + (err && err.message ? err.message : err), "error");
+          showStatus("Neon belum dapat membaca data. Semak Data API, RLS dan sambungan Internet: " + (err && err.message ? err.message : err), "error");
         });
     } else if (isGasMode) {
       google.script.run
@@ -138,7 +139,7 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
         })
         .getFeedback();
     } else {
-      showStatus("Firebase tidak dapat dimuatkan. Semak sambungan Internet atau buka laman melalui HTTP/HTTPS.", "error");
+      showStatus("Neon backend tidak dapat dimuatkan. Semak sambungan Internet atau buka laman melalui HTTP/HTTPS.", "error");
       populateSelects();
     }
   };
@@ -229,7 +230,10 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
       '</div>' +
       (imgs.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">' +
         imgs.map(function(u) { return '<img src="' + esc(u) + '" style="width:100%;height:210px;object-fit:cover;border-radius:12px;" onerror="this.src=\'' + FALLBACK_IMG + '\'">'; }).join("") + '</div>' : "") +
-      '<p style="font-size:14px;line-height:1.75;color:#334155;white-space:pre-line;">' + esc(rec.penerangan) + '</p>';
+      '<p style="font-size:14px;line-height:1.75;color:#334155;white-space:pre-line;">' + esc(rec.penerangan) + '</p>' +
+      ((rec.documents || []).length ? '<div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:14px;"><strong>Lampiran dokumen</strong>' + rec.documents.map(function(file) {
+        return '<p style="margin-top:8px;"><a href="' + esc(file.url) + '" target="_blank" rel="noopener noreferrer">📄 ' + esc(file.name || 'Buka PDF') + '</a></p>';
+      }).join('') + '</div>' : '');
     document.getElementById("detailModal").classList.add("open");
   };
 
@@ -307,31 +311,81 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
   };
   window.removePendingImg = function(i) { pendingImages.splice(i, 1); window.renderImagePreviews(); };
 
+  window.handlePdfFile = function(files) {
+    var input = document.getElementById('fPdf');
+    var file = files && files[0];
+    if (!file) return;
+    if ((file.type && file.type !== 'application/pdf') || !/\.pdf$/i.test(file.name)) {
+      showStatus('Pilih satu fail PDF sahaja.', 'error'); input.value = ''; return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showStatus('Saiz PDF maksimum 10 MB.', 'error'); input.value = ''; return;
+    }
+    pendingPdf = file;
+    var label = document.getElementById('pdfFileLabel');
+    if (label) label.textContent = file.name + ' (' + (file.size / 1024 / 1024).toFixed(2) + ' MB)';
+  };
+  window.removePendingPdf = function() {
+    pendingPdf = null;
+    var input = document.getElementById('fPdf');
+    var label = document.getElementById('pdfFileLabel');
+    if (input) input.value = '';
+    if (label) label.textContent = 'Tiada PDF dipilih';
+  };
+
+  function dataUrlToBlob(dataUrl) {
+    var parts = dataUrl.split(',');
+    var mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+    var raw = atob(parts[1]);
+    var bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return new File([bytes], 'gambar-' + Date.now() + '.jpg', { type: mime });
+  }
+
+  async function uploadPendingMedia(activityId, uploaded) {
+    for (var i = 0; i < pendingImages.length; i++) {
+      uploaded.push(await backendApi.uploadSpadeMedia(activityId, dataUrlToBlob(pendingImages[i].data), 'image', i + 1));
+    }
+    if (pendingPdf) uploaded.push(await backendApi.uploadSpadeMedia(activityId, pendingPdf, 'pdf', 1));
+    return uploaded;
+  }
+
   window.handleAddRecord = function(e) {
     e.preventDefault();
     if (imageProcessing) { showStatus("Tunggu sehingga gambar selesai dikecilkan.", "error"); return; }
-    if (isFirebaseMode) {
+    if (isNeonMode) {
       if (!isStaffUser) { showStatus("Log masuk staf diperlukan untuk menghantar rekod.", "error"); return; }
-      var firebaseBtn = document.getElementById("btnSubmitRecord");
-      firebaseBtn.disabled = true; firebaseBtn.textContent = pendingImages.length ? "Menyimpan rekod dan gambar..." : "Menyimpan rekod...";
-      firebaseApi.addSpadeActivity({
+      var backendBtn = document.getElementById("btnSubmitRecord");
+      backendBtn.disabled = true; backendBtn.textContent = (pendingImages.length || pendingPdf) ? "Menyimpan rekod dan lampiran..." : "Menyimpan rekod...";
+      var activityId = null;
+      var uploadedAssets = [];
+      backendApi.addSpadeActivity({
         tajuk: document.getElementById("fTajuk").value.trim(),
         sektor: document.getElementById("fSektor").value,
         tempat: document.getElementById("fTempat").value.trim(),
         mula: document.getElementById("fMula").value,
         tamat: document.getElementById("fTamat").value || document.getElementById("fMula").value,
-        penerangan: document.getElementById("fPenerangan").value.trim(),
-        images: pendingImages
+        penerangan: document.getElementById("fPenerangan").value.trim()
+      }).then(async function(id) {
+        activityId = id;
+        await uploadPendingMedia(id, uploadedAssets);
+        await backendApi.updateSpadeActivityMedia(id, uploadedAssets);
       }).then(function() {
-        firebaseBtn.disabled = false; firebaseBtn.textContent = "Hantar & Simpan Rekod";
+        backendBtn.disabled = false; backendBtn.textContent = "Hantar & Simpan Rekod";
         document.getElementById("addRecordForm").reset();
         pendingImages = []; window.renderImagePreviews();
-        showStatus("Rekod berjaya disimpan ke Firebase.", "info");
+        window.removePendingPdf();
+        showStatus("Rekod dan lampiran berjaya disimpan ke Neon.", "info");
         window.loadAllData(true);
         window.switchTab("feed", document.querySelectorAll(".nav-btn")[0]);
-      }).catch(function(err) {
-        showStatus("Rekod gagal disimpan: " + (err && err.message ? err.message : err), "error");
-      }).finally(function() { firebaseBtn.disabled = false; firebaseBtn.textContent = "Hantar & Simpan Rekod"; });
+      }).catch(async function(err) {
+        if (activityId) {
+          try {
+            await backendApi.deleteSpadeActivity(activityId);
+          } catch (cleanupError) { console.error('Pembersihan rekod gagal:', cleanupError); }
+        }
+        showStatus("Rekod/lampiran gagal disimpan: " + (err && err.message ? err.message : err), "error");
+      }).finally(function() { backendBtn.disabled = false; backendBtn.textContent = "Hantar & Simpan Rekod"; });
       return;
     }
     var btn = document.getElementById("btnSubmitRecord");
@@ -370,7 +424,7 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
     });
     if (!rows.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Tiada rekod ditemui.</td></tr>'; return; }
     tbody.innerHTML = rows.map(function(r) {
-      if (isFirebaseMode && !isStaffUser) return '<tr><td>' + esc(r.mula || "-") + '</td><td style="font-weight:700;">' + esc(r.tajuk) + '</td><td><span class="sector-pill">' + esc(r.sektor) + '</span></td><td>' + esc(r.tempat || "-") + '</td><td style="text-align:right;color:#64748b;font-size:12px;">Staf sahaja</td></tr>';
+      if (isNeonMode && !isStaffUser) return '<tr><td>' + esc(r.mula || "-") + '</td><td style="font-weight:700;">' + esc(r.tajuk) + '</td><td><span class="sector-pill">' + esc(r.sektor) + '</span></td><td>' + esc(r.tempat || "-") + '</td><td style="text-align:right;color:#64748b;font-size:12px;">Staf sahaja</td></tr>';
       return '<tr><td>' + esc(r.mula || "-") + '</td><td style="font-weight:700;">' + esc(r.tajuk) + '</td><td><span class="sector-pill">' + esc(r.sektor) + '</span></td><td>' + esc(r.tempat || "-") + '</td>' +
         '<td style="text-align:right;white-space:nowrap;"><button type="button" class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="window.openEdit(\'' + esc(r.id) + '\')">✏️ Edit</button> ' +
         '<button type="button" class="btn btn-danger" style="padding:6px 10px;font-size:12px;" onclick="window.confirmDelete(\'' + esc(r.id) + '\')">🗑️</button></td></tr>';
@@ -378,7 +432,7 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
   };
 
   window.openEdit = function(id) {
-    if (isFirebaseMode && !isStaffUser) { showStatus("Log masuk staf diperlukan untuk mengedit rekod.", "error"); return; }
+    if (isNeonMode && !isStaffUser) { showStatus("Log masuk staf diperlukan untuk mengedit rekod.", "error"); return; }
     var r = allRecords.find(function(x) { return x.id === id; });
     if (!r) return;
     document.getElementById("eId").value = r.id;
@@ -393,11 +447,11 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
 
   window.handleUpdateRecord = function(e) {
     e.preventDefault();
-    if (isFirebaseMode) {
+    if (isNeonMode) {
       if (!isStaffUser) { showStatus("Log masuk staf diperlukan untuk mengemas kini rekod.", "error"); return; }
-      var firebaseEditBtn = document.getElementById("btnSaveEdit");
-      firebaseEditBtn.disabled = true;
-      firebaseApi.updateSpadeActivity(document.getElementById("eId").value, {
+      var backendEditBtn = document.getElementById("btnSaveEdit");
+      backendEditBtn.disabled = true;
+      backendApi.updateSpadeActivity(document.getElementById("eId").value, {
         tajuk: document.getElementById("eTajuk").value.trim(),
         sektor: document.getElementById("eSektor").value,
         tempat: document.getElementById("eTempat").value.trim(),
@@ -406,7 +460,7 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
         penerangan: document.getElementById("ePenerangan").value.trim()
       }).then(function() { window.closeModal("editModal"); showStatus("Rekod berjaya dikemas kini.", "info"); window.loadAllData(true); })
         .catch(function(err) { showStatus("Gagal kemas kini: " + (err && err.message ? err.message : err), "error"); })
-        .finally(function() { firebaseEditBtn.disabled = false; });
+        .finally(function() { backendEditBtn.disabled = false; });
       return;
     }
     var btn = document.getElementById("btnSaveEdit");
@@ -426,10 +480,10 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
   };
 
   window.confirmDelete = function(id) {
-    if (isFirebaseMode && !isStaffUser) { showStatus("Log masuk staf diperlukan untuk memadam rekod.", "error"); return; }
+    if (isNeonMode && !isStaffUser) { showStatus("Log masuk staf diperlukan untuk memadam rekod.", "error"); return; }
     if (!confirm("Anda pasti mahu memadam rekod ini?")) return;
-    if (isFirebaseMode) {
-      firebaseApi.deleteSpadeActivity(id).then(function() { showStatus("Rekod telah dipadam.", "info"); window.loadAllData(true); })
+    if (isNeonMode) {
+      backendApi.deleteSpadeActivity(id).then(function() { showStatus("Rekod telah dipadam.", "info"); window.loadAllData(true); })
         .catch(function(err) { showStatus("Gagal memadam rekod: " + (err && err.message ? err.message : err), "error"); });
       return;
     }
@@ -461,8 +515,8 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
 
   window.handleAddFeedback = function(e) {
     e.preventDefault();
-    if (isFirebaseMode) {
-      firebaseApi.addSpadeFeedback({
+    if (isNeonMode) {
+      backendApi.addSpadeFeedback({
         nama: document.getElementById("fbNama").value.trim(),
         penarafan: document.getElementById("fbRate").value,
         ulasan: document.getElementById("fbUlasan").value.trim()
@@ -470,7 +524,7 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
         document.getElementById("fbNama").value = "";
         document.getElementById("fbUlasan").value = "";
         showStatus("Terima kasih. Maklum balas berjaya disimpan.", "info");
-        firebaseApi.getSpadeFeedback().then(function(fbs) { allFeedback = fbs; window.renderFeedbackList(); });
+        backendApi.getSpadeFeedback().then(function(fbs) { allFeedback = fbs; window.renderFeedbackList(); });
       }).catch(function(err) {
         showStatus("Maklum balas gagal disimpan: " + (err && err.message ? err.message : err), "error");
       });
@@ -733,9 +787,9 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
     document.getElementById("magViewport").innerHTML = html;
   };
   window.handleAuthAction = async function() {
-    if (!isFirebaseMode) { showStatus("Firebase tidak dapat dimuatkan. Buka laman melalui HTTP/HTTPS dan pastikan Internet tersedia.", "error"); return; }
+    if (!isNeonMode) { showStatus("Neon backend tidak dapat dimuatkan. Buka laman melalui HTTP/HTTPS dan pastikan Internet tersedia.", "error"); return; }
     if (authUser) {
-      try { await firebaseApi.logOut(); showStatus("Anda telah log keluar.", "info"); }
+      try { await backendApi.logOut(); showStatus("Anda telah log keluar.", "info"); }
       catch (err) { showStatus("Log keluar gagal: " + err.message, "error"); }
       return;
     }
@@ -748,28 +802,28 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
     var error = document.getElementById("staffLoginError");
     btn.disabled = true; error.textContent = "";
     try {
-      await firebaseApi.signIn(document.getElementById("staffEmail").value, document.getElementById("staffPassword").value);
+      await backendApi.signIn(document.getElementById("staffEmail").value, document.getElementById("staffPassword").value);
       document.getElementById("staffLoginModal").classList.remove("open");
       document.getElementById("staffEmail").value = "";
       document.getElementById("staffPassword").value = "";
     } catch (err) {
       var message = err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" ? "E-mel atau kata laluan tidak tepat." :
-        err.code === "auth/unauthorized-domain" ? "Domain laman belum dibenarkan dalam tetapan Firebase Authentication." :
-        err.code === "auth/operation-not-allowed" ? "Log masuk Email/Password belum diaktifkan." : "Log masuk gagal: " + (err.message || "semak akaun dan tetapan Firebase.");
+        err.code === "auth/unauthorized-domain" ? "Domain laman belum dibenarkan dalam Neon Auth." :
+        err.code === "auth/operation-not-allowed" ? "Log masuk Email/Password belum diaktifkan." : "Log masuk gagal: " + (err.message || "semak akaun dan tetapan Neon Auth.");
       error.textContent = message;
     } finally { btn.disabled = false; }
   };
 
-  if (isFirebaseMode) {
-    firebaseApi.subscribeAuth(async function(user) {
+  if (isNeonMode) {
+    backendApi.subscribeAuth(async function(user) {
       authUser = user; isStaffUser = false;
       if (user) {
-        try { isStaffUser = await firebaseApi.isStaff(user); }
+        try { isStaffUser = await backendApi.isStaff(user); }
         catch (err) { console.warn("Pengesahan staf gagal.", err); }
       }
       var authButton = document.getElementById("authButton");
       authButton.textContent = user ? "Log keluar staf" : "Log masuk staf";
-      if (user && !isStaffUser) showStatus("Akaun ini belum diberikan akses staf. Semak dokumen staff/{UID} dalam Firestore.", "error");
+      if (user && !isStaffUser) showStatus("Akaun ini belum diberikan akses staf. Semak jadual staff dalam Neon.", "error");
       else if (user) showStatus("Log masuk staf berjaya.", "info");
       window.renderAdminTable();
       window.loadAllData(true);

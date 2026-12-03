@@ -42,7 +42,7 @@
       <div class="import-head">
         <a class="nav-btn" href="index.html">← Kembali ke SPaDe</a>
         <h1 style="margin-top:22px;">Import rekod eBuletin lama</h1>
-        <p>Import 89 rekod daripada CSV ke Firestore. Pautan gambar Google Drive daripada CSV akan disimpan bersama rekod; ZIP gambar tidak perlu dimuat naik ke Firebase Storage.</p>
+        <p>Import 89 rekod daripada CSV ke Neon. Pautan gambar Google Drive daripada CSV akan disimpan bersama rekod; ZIP gambar tidak perlu dimuat naik.</p>
       </div>
 
       <form id="loginForm" class="import-form">
@@ -64,11 +64,11 @@
         <label class="import-form" style="max-width:100%;margin-top:22px;">Pilih fail CSV
           <input id="csvFile" type="file" accept=".csv,text/csv">
         </label>
-        <p class="hint">Dokumen baharu menggunakan ID asal daripada CSV. Jika ID yang sama sudah wujud dalam Firestore, rekod itu akan dilangkau tanpa ditindih.</p>
+        <p class="hint">Dokumen baharu menggunakan ID asal daripada CSV. Jika ID yang sama sudah wujud dalam Neon, rekod itu akan dilangkau tanpa ditindih.</p>
         <div id="preview"></div>
-        <label class="check-row"><input id="confirmImport" type="checkbox"> <span>Saya sahkan data CSV ini betul dan mahu memasukkannya ke projek Firebase SPaDe.</span></label>
+        <label class="check-row"><input id="confirmImport" type="checkbox"> <span>Saya sahkan data CSV ini betul dan mahu memasukkannya ke pangkalan data Neon SPaDe.</span></label>
         <div class="import-actions">
-          <button id="importButton" class="btn btn-primary" type="button" disabled>Import ke Firestore</button>
+          <button id="importButton" class="btn btn-primary" type="button" disabled>Import ke Neon</button>
         </div>
       </div>
       <div id="status" role="status" aria-live="polite"></div>
