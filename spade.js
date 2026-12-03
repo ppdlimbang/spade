@@ -6,10 +6,6 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
   var isFirebaseMode = !!firebaseApi && !isGasMode;
   var authUser = null;
   var isStaffUser = false;
-  if (isFirebaseMode) {
-    var photoNote = document.getElementById("photoCloudNote");
-    if (photoNote) photoNote.style.display = "block";
-  }
   var SECTOR_ORDER = [
     "Sektor Pengurusan", "Sektor Perancangan", "Sektor Pembelajaran",
     "Sektor Pengurusan Sekolah", "Sektor Pembangunan Murid",
@@ -27,7 +23,6 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
   var FALLBACK_IMG = "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=1000&q=80";
   var allRecords = [];
   var allFeedback = [];
-  var pendingImages = [];
   var carouselIdx = 0;
   var carouselTimer = null;
   var activeMagContext = null;
@@ -244,54 +239,31 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
     if (isGasMode) google.script.run.toggleLikeRecord(id);
   };
 
-  window.handleImageFiles = function(files) {
-    var selectedFiles = Array.prototype.slice.call(files || []);
-    var availableSlots = 4 - pendingImages.length;
-    if (selectedFiles.length > availableSlots) {
-      showStatus("Maksimum 4 gambar boleh dilampirkan pada satu rekod.", "error");
-    }
-    selectedFiles.slice(0, availableSlots).forEach(function(file) {
-      if (!file.type || file.type.indexOf("image/") !== 0) {
-        showStatus("Pilih fail gambar sahaja.", "error");
-        return;
+  function readDriveImageUrls() {
+    var urls = document.getElementById("fImageUrls").value.split(/\r?\n/).map(function(value) {
+      return value.trim();
+    }).filter(Boolean);
+    if (urls.length > 4) throw new Error("Maksimum 4 pautan gambar dibenarkan.");
+    urls.forEach(function(value) {
+      var parsed;
+      try { parsed = new URL(value); }
+      catch (err) { throw new Error("Semak pautan gambar. Gunakan pautan perkongsian Google Drive yang lengkap."); }
+      if (parsed.protocol !== "https:" || parsed.hostname !== "drive.google.com" || !extractDriveId(value)) {
+        throw new Error("Gunakan pautan fail Google Drive dalam format drive.google.com.");
       }
-      if (file.size > 12 * 1024 * 1024) {
-        showStatus("Saiz setiap gambar mestilah 12 MB atau kurang.", "error");
-        return;
-      }
-      var reader = new FileReader();
-      reader.onload = function(e) {
-        var img = new Image();
-        img.onload = function() {
-          var canvas = document.createElement("canvas");
-          var scale = img.width > 1280 ? (1280 / img.width) : 1;
-          canvas.width = img.width * scale; canvas.height = img.height * scale;
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          pendingImages.push({ name: file.name, data: canvas.toDataURL("image/jpeg", 0.78) });
-          window.renderImagePreviews();
-        };
-        img.onerror = function() { showStatus("Gambar tidak dapat dibaca. Cuba fail gambar yang lain.", "error"); };
-        img.src = e.target.result;
-      };
-      reader.onerror = function() { showStatus("Gambar tidak dapat dibaca. Cuba fail gambar yang lain.", "error"); };
-      reader.readAsDataURL(file);
     });
-    document.getElementById("fImages").value = "";
-  };
-
-  window.renderImagePreviews = function() {
-    document.getElementById("imagePreviewStrip").innerHTML = pendingImages.map(function(img, i) {
-      return '<div class="preview-item"><img src="' + img.data + '"><button type="button" class="preview-del" onclick="window.removePendingImg(' + i + ')">✕</button></div>';
-    }).join("");
-  };
-  window.removePendingImg = function(i) { pendingImages.splice(i, 1); window.renderImagePreviews(); };
+    return urls;
+  }
 
   window.handleAddRecord = function(e) {
     e.preventDefault();
+    var imageUrls;
+    try { imageUrls = readDriveImageUrls(); }
+    catch (err) { showStatus(err.message, "error"); return; }
     if (isFirebaseMode) {
       if (!isStaffUser) { showStatus("Log masuk staf diperlukan untuk menghantar rekod.", "error"); return; }
       var firebaseBtn = document.getElementById("btnSubmitRecord");
-      firebaseBtn.disabled = true; firebaseBtn.textContent = pendingImages.length ? "Menyimpan rekod dan gambar..." : "Menyimpan...";
+      firebaseBtn.disabled = true; firebaseBtn.textContent = "Menyimpan rekod...";
       firebaseApi.addSpadeActivity({
         tajuk: document.getElementById("fTajuk").value.trim(),
         sektor: document.getElementById("fSektor").value,
@@ -299,20 +271,15 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
         mula: document.getElementById("fMula").value,
         tamat: document.getElementById("fTamat").value || document.getElementById("fMula").value,
         penerangan: document.getElementById("fPenerangan").value.trim(),
-        images: pendingImages
+        imageUrls: imageUrls
       }).then(function() {
         firebaseBtn.disabled = false; firebaseBtn.textContent = "Hantar & Simpan Rekod";
         document.getElementById("addRecordForm").reset();
-        pendingImages = []; window.renderImagePreviews();
         showStatus("Rekod berjaya disimpan ke Firebase.", "info");
         window.loadAllData(true);
         window.switchTab("feed", document.querySelectorAll(".nav-btn")[0]);
       }).catch(function(err) {
-        var detail = err && err.message ? err.message : String(err);
-        if (pendingImages.length && err && /^storage\//.test(err.code || "")) {
-          detail += " Pastikan Firebase Storage sudah diaktifkan pada pelan Blaze dan Storage Rules telah diterbitkan.";
-        }
-        showStatus("Rekod gagal disimpan: " + detail, "error");
+        showStatus("Rekod gagal disimpan: " + (err && err.message ? err.message : err), "error");
       }).finally(function() { firebaseBtn.disabled = false; firebaseBtn.textContent = "Hantar & Simpan Rekod"; });
       return;
     }
@@ -325,13 +292,12 @@ catch (err) { console.warn('Firebase SDK tidak dapat dimuatkan.', err); }
       mula: document.getElementById("fMula").value,
       tamat: document.getElementById("fTamat").value || document.getElementById("fMula").value,
       penerangan: document.getElementById("fPenerangan").value.trim(),
-      images: pendingImages
+      imageUrls: imageUrls
     };
     google.script.run
       .withSuccessHandler(function() {
         btn.disabled = false; btn.textContent = "💾 Hantar & Simpan Rekod";
         document.getElementById("addRecordForm").reset();
-        pendingImages = []; window.renderImagePreviews();
         window.loadAllData(true);
         window.switchTab("feed", document.querySelectorAll(".nav-btn")[0]);
       })

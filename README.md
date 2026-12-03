@@ -13,7 +13,8 @@ berkongsi gaya, log masuk dan logik data.
 - `kenali.html`: Kenali SPaDe dan maklum balas
 
 `spade.css` dan `spade.js` ialah aset bersama. `firebase-client.js` menyediakan
-akses Firestore, Firebase Authentication dan Firebase Storage. `SPaDe.html` dikekalkan sebagai
+akses Firestore dan Firebase Authentication. Fail gambar kekal dalam Google Drive;
+Firestore menyimpan pautannya. `SPaDe.html` dikekalkan sebagai
 sumber asal sebelum pemisahan. Jalankan `node split-spade.mjs` untuk menjana
 semula enam halaman serta aset bersama daripada sumber tersebut.
 
@@ -33,17 +34,15 @@ aktiviti memerlukan pengguna yang mempunyai dokumen `staff/{uid}`.
 2. Dalam Firestore, cipta dokumen `staff/{uid}` dengan UID akaun itu. Tambah
    medan `role` jenis String bernilai `admin`.
 3. Terbitkan kandungan [firestore.rules](firestore.rules) di tab Firestore **Rules**.
-4. Aktifkan Firebase Storage dan terbitkan [storage.rules](storage.rules) di tab Storage **Rules**.
-   Rules membenarkan orang awam melihat gambar program; muat naik dan pemadaman hanya
-   dibenarkan kepada staf yang mempunyai dokumen `staff/{uid}`.
-5. Log masuk melalui butang **Log masuk staf**.
+4. Log masuk melalui butang **Log masuk staf**.
 
-Rekod teks boleh disimpan pada pelan Spark. Simpanan gambar awan menggunakan
-Firebase Storage dan memerlukan pelan Blaze serta bucket Storage yang aktif.
-Blaze ialah pelan bayar mengikut penggunaan; tetapkan amaran bajet dan semak
-harga lokasi bucket sebelum mengaktifkannya. Muat naik gambar dikecilkan kepada
-JPEG sebelum dihantar. Muat naik PDF tidak disediakan. Maklum balas awam boleh
-dihantar dengan sekatan medan dalam Firestore Rules.
+Untuk gambar tanpa Firebase Storage, muat naik fail ke Google Drive dan tetapkan
+akses kepada **Anyone with the link · Viewer**. Tampal satu pautan Drive bagi
+setiap baris dalam borang. SPaDe menyimpan pautan itu dalam rekod Firestore;
+fail gambar kekal dalam Drive dan menggunakan kuota storan akaun Drive anda.
+Pautan ini menjadikan gambar boleh dilihat oleh orang awam pada buletin.
+Muat naik PDF tidak disediakan. Maklum balas awam boleh dihantar dengan sekatan
+medan dalam Firestore Rules.
 
 ## Import data lama
 
@@ -53,8 +52,8 @@ dihantar dengan sekatan medan dalam Firestore Rules.
 4. Rekod menggunakan ID asal CSV; ID yang telah wujud akan dilangkau. Pautan gambar
    Google Drive daripada lajur `Gambar (URLs)` disimpan pada medan `pic`.
 
-Import ini menggunakan Firestore Web SDK dan Security Rules projek. Ia tidak
-memuat naik ZIP gambar ke Firebase Storage.
+Import ini menggunakan Firestore Web SDK dan Security Rules projek. ZIP gambar
+lama tidak dimuat naik; ekstrak gambar ke Drive dan pastikan pautannya boleh dilihat.
 
 `app.js`, `styles.css`, `split-pages.mjs` dan `preview-check.mjs` ialah fail lama
 untuk versi multi-halaman terdahulu dan tidak digunakan oleh halaman baharu.

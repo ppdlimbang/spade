@@ -50,13 +50,9 @@
         <div class="field"><label>Tarikh Tamat</label><input id="fTamat" type="date" class="input"></div>
         <div class="field full"><label>Penerangan / Ringkasan Laporan *</label><textarea id="fPenerangan" class="textarea" rows="4" maxlength="5000" required></textarea></div>
         <div class="field full">
-          <label>Lampiran Gambar (Maksimum 4 Gambar)</label>
-          <div class="drop-zone" onclick="document.getElementById('fImages').click()">
-            <div style="font-weight:700; color:#334155;">📸 Klik di sini untuk memilih gambar program</div>
-            <input id="fImages" type="file" accept="image/*" multiple style="display:none;" onchange="window.handleImageFiles(this.files)">
-          </div>
-          <div id="imagePreviewStrip" class="preview-strip"></div>
-          <p id="photoCloudNote" style="display:none;color:#92400e;font-size:12px;margin-top:8px;">Gambar akan dikecilkan dan disimpan di Firebase Storage. Projek perlu menggunakan pelan Blaze dan Storage Rules mesti diterbitkan. Pelan Blaze bayar mengikut penggunaan.</p>
+          <label for="fImageUrls">Pautan Gambar Google Drive (Pilihan, maksimum 4)</label>
+          <textarea id="fImageUrls" class="textarea" rows="3" placeholder="Tampal satu pautan Drive bagi setiap baris"></textarea>
+          <p style="color:#475569;font-size:12px;margin-top:8px;">Muat naik gambar ke Google Drive, tetapkan akses kepada <strong>Anyone with the link · Viewer</strong>, kemudian tampal pautannya di sini. Fail gambar menggunakan ruang simpanan akaun Drive anda.</p>
         </div>
         <div class="field full" style="display:flex; justify-content:flex-end;">
           <button id="btnSubmitRecord" type="submit" class="btn btn-primary" style="padding:12px 24px;">💾 Hantar & Simpan Rekod</button>

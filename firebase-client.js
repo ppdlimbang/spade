@@ -4,9 +4,6 @@ import {
   getFirestore, collection, getDocs, doc, getDoc, addDoc, setDoc, deleteDoc,
   query, orderBy, serverTimestamp, writeBatch
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-import {
-  getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject
-} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js';
 
 // Web app configuration copied from Firebase Console > Project settings > Your apps.
 const firebaseConfig = {
@@ -22,7 +19,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const storage = getStorage(app);
 
 export function subscribeAuth(callback) {
   return onAuthStateChanged(auth, callback);
@@ -90,31 +86,15 @@ export async function getSpadeActivities() {
 }
 
 export async function addSpadeActivity(values) {
-  const { images = [], ...record } = values;
-  const activityRef = doc(collection(db, 'activities'));
-  const uploadedRefs = [];
-  try {
-    const imageUrls = [];
-    for (const [index, image] of images.entries()) {
-      const response = await fetch(image.data);
-      const blob = await response.blob();
-      const imageRef = storageRef(storage, `activities/${activityRef.id}/${index + 1}.jpg`);
-      await uploadBytes(imageRef, blob, { contentType: 'image/jpeg' });
-      uploadedRefs.push(imageRef);
-      imageUrls.push(await getDownloadURL(imageRef));
-    }
-    await setDoc(activityRef, {
-      ...record,
-      tarikh: record.mula,
-      pic: imageUrls.join('\n'),
-      likes: 0,
-      createdAt: serverTimestamp()
-    });
-    return activityRef.id;
-  } catch (error) {
-    await Promise.allSettled(uploadedRefs.map(imageRef => deleteObject(imageRef)));
-    throw error;
-  }
+  const { imageUrls = [], ...record } = values;
+  const result = await addDoc(collection(db, 'activities'), {
+    ...record,
+    tarikh: record.mula,
+    pic: imageUrls.join('\n'),
+    likes: 0,
+    createdAt: serverTimestamp()
+  });
+  return result.id;
 }
 
 export async function updateSpadeActivity(id, values) {
