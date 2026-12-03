@@ -13,8 +13,7 @@ berkongsi gaya, log masuk dan logik data.
 - `kenali.html`: Kenali SPaDe dan maklum balas
 
 `spade.css` dan `spade.js` ialah aset bersama. `firebase-client.js` menyediakan
-akses Firestore dan Firebase Authentication. Fail gambar kekal dalam Google Drive;
-Firestore menyimpan pautannya. `SPaDe.html` dikekalkan sebagai
+akses Firestore dan Firebase Authentication. `SPaDe.html` dikekalkan sebagai
 sumber asal sebelum pemisahan. Jalankan `node split-spade.mjs` untuk menjana
 semula enam halaman serta aset bersama daripada sumber tersebut.
 
@@ -36,11 +35,15 @@ aktiviti memerlukan pengguna yang mempunyai dokumen `staff/{uid}`.
 3. Terbitkan kandungan [firestore.rules](firestore.rules) di tab Firestore **Rules**.
 4. Log masuk melalui butang **Log masuk staf**.
 
-Untuk gambar tanpa Firebase Storage, muat naik fail ke Google Drive dan tetapkan
-akses kepada **Anyone with the link · Viewer**. Tampal satu pautan Drive bagi
-setiap baris dalam borang. SPaDe menyimpan pautan itu dalam rekod Firestore;
-fail gambar kekal dalam Drive dan menggunakan kuota storan akaun Drive anda.
-Pautan ini menjadikan gambar boleh dilihat oleh orang awam pada buletin.
+Lampiran gambar dipilih terus dalam borang. Pelayar mengecilkannya kepada JPEG
+dan menyimpan data gambar bersama rekod dalam Firestore; Firebase Storage tidak
+digunakan. Setiap gambar dihadkan kepada 165,000 aksara data URL dan maksimum
+empat gambar bagi satu rekod supaya dokumen kekal di bawah had Firestore 1 MiB.
+Rekod serta gambarnya boleh dilihat oleh orang awam pada buletin.
+Kuota percuma Firestore merangkumi sehingga 1 GiB data tersimpan dan 10 GiB
+trafik keluar sebulan; muat turun gambar turut menggunakan kuota tersebut.
+Penggunaan yang melebihi kuota percuma akan gagal pada pelan Spark dan tidak
+akan menaik taraf projek secara automatik.
 Muat naik PDF tidak disediakan. Maklum balas awam boleh dihantar dengan sekatan
 medan dalam Firestore Rules.
 

@@ -86,11 +86,11 @@ export async function getSpadeActivities() {
 }
 
 export async function addSpadeActivity(values) {
-  const { imageUrls = [], ...record } = values;
+  const { images = [], ...record } = values;
   const result = await addDoc(collection(db, 'activities'), {
     ...record,
     tarikh: record.mula,
-    pic: imageUrls.join('\n'),
+    pic: images.map(image => image.data).join('\n'),
     likes: 0,
     createdAt: serverTimestamp()
   });

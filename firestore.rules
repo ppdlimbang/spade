@@ -10,6 +10,12 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/staff/$(request.auth.uid));
     }
 
+    function validPicturePayload() {
+      return !('pic' in request.resource.data)
+        || (request.resource.data.pic is string
+          && request.resource.data.pic.size() <= 700000);
+    }
+
     match /activities/{activityId} {
       allow read: if true;
       allow create: if isStaff()
@@ -22,7 +28,8 @@ service cloud.firestore {
         && request.resource.data.tempat is string
         && request.resource.data.tempat.size() <= 200
         && request.resource.data.penerangan is string
-        && request.resource.data.penerangan.size() <= 5000;
+        && request.resource.data.penerangan.size() <= 5000
+        && validPicturePayload();
       allow update: if isStaff()
         && request.resource.data.tajuk is string
         && request.resource.data.tajuk.size() <= 200
@@ -33,7 +40,8 @@ service cloud.firestore {
         && request.resource.data.tempat is string
         && request.resource.data.tempat.size() <= 200
         && request.resource.data.penerangan is string
-        && request.resource.data.penerangan.size() <= 5000;
+        && request.resource.data.penerangan.size() <= 5000
+        && validPicturePayload();
       allow delete: if isStaff();
     }
 
