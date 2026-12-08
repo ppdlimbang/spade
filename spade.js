@@ -1,9 +1,9 @@
 let backendApi = null;
 try { backendApi = await import('./backend-client.js'); }
-catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
+catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
 (function() {
   var isGasMode = typeof google !== "undefined" && !!google.script?.run;
-  var isNeonMode = !!backendApi && !isGasMode;
+  var isSupabaseMode = !!backendApi && !isGasMode;
   var authUser = null;
   var isStaffUser = false;
   var SECTOR_ORDER = [
@@ -97,13 +97,13 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
   }
 
   window.loadAllData = function(showLoading) {
-    if (showLoading) showStatus(isNeonMode ? "Memuatkan rekod daripada Neon..." : "Memuatkan data terkini daripada Google Sheets...", "info");
-    if (isNeonMode) {
+    if (showLoading) showStatus(isSupabaseMode ? "Memuatkan rekod daripada Supabase..." : "Memuatkan data terkini daripada Google Sheets...", "info");
+    if (isSupabaseMode) {
       Promise.all([backendApi.getSpadeActivities(), backendApi.getSpadeFeedback()])
         .then(function(results) {
           allRecords = results[0];
           allFeedback = results[1];
-          showStatus(allRecords.length ? "" : "Sambungan Neon berjaya. Belum ada rekod aktiviti.", allRecords.length ? "" : "info");
+          showStatus(allRecords.length ? "" : "Sambungan Supabase berjaya. Belum ada rekod aktiviti.", allRecords.length ? "" : "info");
           populateSelects();
           renderCarousel();
           window.renderFeedGrid();
@@ -113,7 +113,7 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
           window.renderFeedbackList();
         })
         .catch(function(err) {
-          showStatus("Neon belum dapat membaca data. Semak Data API, RLS dan sambungan Internet: " + (err && err.message ? err.message : err), "error");
+          showStatus("Supabase belum dapat membaca data. Semak Data API, RLS dan sambungan Internet: " + (err && err.message ? err.message : err), "error");
         });
     } else if (isGasMode) {
       google.script.run
@@ -139,7 +139,7 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
         })
         .getFeedback();
     } else {
-      showStatus("Neon backend tidak dapat dimuatkan. Semak sambungan Internet atau buka laman melalui HTTP/HTTPS.", "error");
+      showStatus("Supabase backend tidak dapat dimuatkan. Semak sambungan Internet atau buka laman melalui HTTP/HTTPS.", "error");
       populateSelects();
     }
   };
@@ -353,8 +353,7 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
   window.handleAddRecord = function(e) {
     e.preventDefault();
     if (imageProcessing) { showStatus("Tunggu sehingga gambar selesai dikecilkan.", "error"); return; }
-    if (isNeonMode) {
-      if (!isStaffUser) { showStatus("Log masuk staf diperlukan untuk menghantar rekod.", "error"); return; }
+    if (isSupabaseMode) {
       var backendBtn = document.getElementById("btnSubmitRecord");
       backendBtn.disabled = true; backendBtn.textContent = (pendingImages.length || pendingPdf) ? "Menyimpan rekod dan lampiran..." : "Menyimpan rekod...";
       var activityId = null;
@@ -375,7 +374,7 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
         document.getElementById("addRecordForm").reset();
         pendingImages = []; window.renderImagePreviews();
         window.removePendingPdf();
-        showStatus("Rekod dan lampiran berjaya disimpan ke Neon.", "info");
+        showStatus("Rekod dan lampiran berjaya disimpan ke Supabase.", "info");
         window.loadAllData(true);
         window.switchTab("feed", document.querySelectorAll(".nav-btn")[0]);
       }).catch(async function(err) {
@@ -424,7 +423,7 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
     });
     if (!rows.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Tiada rekod ditemui.</td></tr>'; return; }
     tbody.innerHTML = rows.map(function(r) {
-      if (isNeonMode && !isStaffUser) return '<tr><td>' + esc(r.mula || "-") + '</td><td style="font-weight:700;">' + esc(r.tajuk) + '</td><td><span class="sector-pill">' + esc(r.sektor) + '</span></td><td>' + esc(r.tempat || "-") + '</td><td style="text-align:right;color:#64748b;font-size:12px;">Staf sahaja</td></tr>';
+      if (isSupabaseMode && !isStaffUser) return '<tr><td>' + esc(r.mula || "-") + '</td><td style="font-weight:700;">' + esc(r.tajuk) + '</td><td><span class="sector-pill">' + esc(r.sektor) + '</span></td><td>' + esc(r.tempat || "-") + '</td><td style="text-align:right;color:#64748b;font-size:12px;">Staf sahaja</td></tr>';
       return '<tr><td>' + esc(r.mula || "-") + '</td><td style="font-weight:700;">' + esc(r.tajuk) + '</td><td><span class="sector-pill">' + esc(r.sektor) + '</span></td><td>' + esc(r.tempat || "-") + '</td>' +
         '<td style="text-align:right;white-space:nowrap;"><button type="button" class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="window.openEdit(\'' + esc(r.id) + '\')">✏️ Edit</button> ' +
         '<button type="button" class="btn btn-danger" style="padding:6px 10px;font-size:12px;" onclick="window.confirmDelete(\'' + esc(r.id) + '\')">🗑️</button></td></tr>';
@@ -432,7 +431,7 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
   };
 
   window.openEdit = function(id) {
-    if (isNeonMode && !isStaffUser) { showStatus("Log masuk staf diperlukan untuk mengedit rekod.", "error"); return; }
+    if (isSupabaseMode && !isStaffUser) { showStatus("Log masuk staf diperlukan untuk mengedit rekod.", "error"); return; }
     var r = allRecords.find(function(x) { return x.id === id; });
     if (!r) return;
     document.getElementById("eId").value = r.id;
@@ -447,7 +446,7 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
 
   window.handleUpdateRecord = function(e) {
     e.preventDefault();
-    if (isNeonMode) {
+    if (isSupabaseMode) {
       if (!isStaffUser) { showStatus("Log masuk staf diperlukan untuk mengemas kini rekod.", "error"); return; }
       var backendEditBtn = document.getElementById("btnSaveEdit");
       backendEditBtn.disabled = true;
@@ -480,9 +479,9 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
   };
 
   window.confirmDelete = function(id) {
-    if (isNeonMode && !isStaffUser) { showStatus("Log masuk staf diperlukan untuk memadam rekod.", "error"); return; }
+    if (isSupabaseMode && !isStaffUser) { showStatus("Log masuk staf diperlukan untuk memadam rekod.", "error"); return; }
     if (!confirm("Anda pasti mahu memadam rekod ini?")) return;
-    if (isNeonMode) {
+    if (isSupabaseMode) {
       backendApi.deleteSpadeActivity(id).then(function() { showStatus("Rekod telah dipadam.", "info"); window.loadAllData(true); })
         .catch(function(err) { showStatus("Gagal memadam rekod: " + (err && err.message ? err.message : err), "error"); });
       return;
@@ -515,7 +514,7 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
 
   window.handleAddFeedback = function(e) {
     e.preventDefault();
-    if (isNeonMode) {
+    if (isSupabaseMode) {
       backendApi.addSpadeFeedback({
         nama: document.getElementById("fbNama").value.trim(),
         penarafan: document.getElementById("fbRate").value,
@@ -787,7 +786,7 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
     document.getElementById("magViewport").innerHTML = html;
   };
   window.handleAuthAction = async function() {
-    if (!isNeonMode) { showStatus("Neon backend tidak dapat dimuatkan. Buka laman melalui HTTP/HTTPS dan pastikan Internet tersedia.", "error"); return; }
+    if (!isSupabaseMode) { showStatus("Supabase backend tidak dapat dimuatkan. Buka laman melalui HTTP/HTTPS dan pastikan Internet tersedia.", "error"); return; }
     if (authUser) {
       try { await backendApi.logOut(); showStatus("Anda telah log keluar.", "info"); }
       catch (err) { showStatus("Log keluar gagal: " + err.message, "error"); }
@@ -808,13 +807,13 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
       document.getElementById("staffPassword").value = "";
     } catch (err) {
       var message = err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" ? "E-mel atau kata laluan tidak tepat." :
-        err.code === "auth/unauthorized-domain" ? "Domain laman belum dibenarkan dalam Neon Auth." :
-        err.code === "auth/operation-not-allowed" ? "Log masuk Email/Password belum diaktifkan." : "Log masuk gagal: " + (err.message || "semak akaun dan tetapan Neon Auth.");
+        err.code === "auth/unauthorized-domain" ? "Domain laman belum dibenarkan dalam Supabase Auth." :
+        err.code === "auth/operation-not-allowed" ? "Log masuk Email/Password belum diaktifkan." : "Log masuk gagal: " + (err.message || "semak akaun dan tetapan Supabase Auth.");
       error.textContent = message;
     } finally { btn.disabled = false; }
   };
 
-  if (isNeonMode) {
+  if (isSupabaseMode) {
     backendApi.subscribeAuth(async function(user) {
       authUser = user; isStaffUser = false;
       if (user) {
@@ -823,7 +822,7 @@ catch (err) { console.warn('Neon backend tidak dapat dimuatkan.', err); }
       }
       var authButton = document.getElementById("authButton");
       authButton.textContent = user ? "Log keluar staf" : "Log masuk staf";
-      if (user && !isStaffUser) showStatus("Akaun ini belum diberikan akses staf. Semak jadual staff dalam Neon.", "error");
+      if (user && !isStaffUser) showStatus("Akaun ini belum diberikan akses staf. Semak jadual staff dalam Supabase.", "error");
       else if (user) showStatus("Log masuk staf berjaya.", "info");
       window.renderAdminTable();
       window.loadAllData(true);

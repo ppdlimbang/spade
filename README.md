@@ -30,7 +30,7 @@ SPaDe ialah laman eBuletin statik GitHub Pages untuk Pejabat Pendidikan Daerah L
 4. Dalam Neon SQL Editor, jalankan kandungan `neon/schema.sql`.
 5. Dalam `backend-client.js`, gantikan empat nilai `GANTIKAN_*` dengan Data API URL, Auth URL, Function URL dan endpoint storan daripada Neon. URL bucket awam mesti berakhir dengan `/spade-media`.
 6. Dalam Neon Auth, benarkan origin `https://ppdlimbang.github.io` dan aktifkan log masuk e-mel/kata laluan. Buat akaun staf dan tambahkan ID pengguna serta e-mel ke jadual `public.staff` melalui SQL Editor.
-7. Neon Auth belum menyediakan tetapan untuk mematikan pendaftaran awam. Pengguna yang mendaftar sendiri tetap tidak boleh menulis rekod kerana polisi RLS hanya membenarkan ID dalam `staff`; namun akaun Auth awam masih boleh diwujudkan. Padam akaun tidak sah dari konsol Neon jika perlu.
+7. Untuk pangkalan data sedia ada, jalankan `neon/migrations/20261208_public_activity_submissions.sql` dalam Neon SQL Editor. Penghantaran aktiviti dan lampiran kini dibenarkan tanpa log masuk; suntingan, pemadaman dan import masih memerlukan staf.
 
 ### CORS untuk upload terus dari pelayar
 
@@ -45,9 +45,9 @@ Perintah ini menggunakan kelayakan `AWS_*` setempat daripada `neon env pull`. Ia
 ### Had lampiran dan keselamatan
 
 - Maksimum empat gambar JPEG/PNG/WebP, 5 MB setiap satu, dan satu PDF, 10 MB.
-- Function mengesahkan JWT Neon Auth, status staf dan had slot sebelum mengeluarkan presigned URL sah lima minit.
+- Function mengesahkan had jenis, saiz dan slot sebelum mengeluarkan presigned URL sah lima minit. Penghantaran rekod dan lampiran tidak memerlukan log masuk; pemadaman lampiran masih mengesahkan JWT dan status staf.
 - Kelayakan S3 dan sambungan pangkalan data hanya digunakan oleh Neon Function. Jangan salin nilai tersebut ke repo atau `backend-client.js`.
-- `activities` dan `feedback` boleh dibaca umum; operasi tulis aktiviti dan pemadaman media memerlukan staf. Maklum balas awam disemak dengan kekangan SQL.
+- `activities` dan `feedback` boleh dibaca umum. Aktiviti boleh dihantar tanpa log masuk; suntingan, pemadaman dan import memerlukan staf. Maklum balas awam disemak dengan kekangan SQL.
 - `firebase-client.js` dan `firestore.rules` dikekalkan sebagai rollback sehingga pertukaran Neon disahkan.
 
 ### Had percuma dan anggaran trafik
@@ -80,11 +80,11 @@ Skrip menggunakan sambungan admin `DATABASE_URL` hanya untuk migrasi setempat. S
 - Buka keenam-enam halaman utama dan `import-data.html`; semak bilangan 89 rekod, carian, penapis, analitik, buku suku tahun, OPR dan eksport CSV.
 - Pastikan muatan rekod hanya diminta sekali dan navigasi antara halaman menggunakan cache sesi lima minit.
 - Log masuk staf, kemudian cuba kata laluan salah; semak mesej ralat.
-- Cuba akaun Neon yang tiada dalam `staff`; ia tidak boleh menambah, mengubah atau memadam.
+- Hantar aktiviti tanpa log masuk; sahkan teks, gambar dan PDF muncul. Pastikan suntingan dan pemadaman masih meminta akaun staf.
 - Tambah aktiviti dengan empat gambar, kemudian satu lagi dengan PDF. Sahkan paparan feed, butiran, suntingan teks dan pemadaman rekod/lampiran.
 - Hantar maklum balas tanpa log masuk dan sahkan ia muncul dalam senarai.
 - Import CSV sebagai staf dan pastikan ID yang wujud dilangkau.
-- Cuba permintaan tulis tanpa JWT kepada Data API dan sahkan respons 401/403.
+- Cuba permintaan kemas kini dan padam tanpa JWT kepada Data API dan sahkan respons 401/403.
 - Semak repo untuk memastikan tiada rahsia Neon atau kelayakan Object Storage.
 
 ## Had kerja tambahan
