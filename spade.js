@@ -618,7 +618,6 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
           '<div class="opr-meta-cell"><div class="opr-meta-k">Sektor / Unit Penganjur</div><div class="opr-meta-v">' + esc(r.sektor) + '</div></div>' +
           '<div class="opr-meta-cell"><div class="opr-meta-k">Tarikh Pelaksanaan</div><div class="opr-meta-v">📅 ' + esc(tarikhStr) + '</div></div>' +
           '<div class="opr-meta-cell"><div class="opr-meta-k">Tempat / Platform</div><div class="opr-meta-v">📍 ' + esc(r.tempat || "-") + '</div></div>' +
-          '<div class="opr-meta-cell"><div class="opr-meta-k">Status Dokumentasi</div><div class="opr-meta-v">✅ Rekod Rasmi SPaDe PPD Limbang</div></div>' +
         '</div>' +
         '<div class="opr-sec-head">Ringkasan & Impak Pelaksanaan</div>' +
         '<div class="opr-summary-box">' + esc(r.penerangan || "Tiada penerangan ringkas direkodkan.") + '</div>' +
