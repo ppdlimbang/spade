@@ -249,7 +249,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   function compressImageFile(file) {
     return new Promise(function(resolve, reject) {
       if (!file.type || file.type.indexOf("image/") !== 0) { reject(new Error("Pilih fail gambar sahaja.")); return; }
-      if (file.size > 12 * 1024 * 1024) { reject(new Error("Saiz gambar asal mestilah 12 MB atau kurang.")); return; }
+      if (file.size > 20 * 1024 * 1024) { reject(new Error("Saiz gambar asal mestilah 20 MB atau kurang.")); return; }
       var reader = new FileReader();
       reader.onerror = function() { reject(new Error("Gambar tidak dapat dibaca.")); };
       reader.onload = function(event) {
