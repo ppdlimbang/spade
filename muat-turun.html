@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="spade.css?v=editorial-20261126">
-  <script type="module" src="spade.js?v=opr-cleanup-20261208"></script>
+  <script type="module" src="spade.js?v=opr-individu-20261208"></script>
 </head>
 <body data-page="muatturun">
 <div class="app-shell">
@@ -61,6 +61,15 @@
         <select id="expYear" class="select"><option value="ALL">Semua Tahun</option></select>
         <button type="button" class="btn btn-primary" onclick="window.openSectorOPR()">📄 Jana One Page Report (OPR)</button>
         <button type="button" class="btn btn-emerald" onclick="window.exportCSV()">📥 Muat Turun CSV</button>
+      </div>
+      <div class="section-head" style="margin-top:22px;">
+        <div class="section-title"><div><h3 style="font-size:16px;font-weight:800;">OPR Individu</h3><p>Pilih satu rekod untuk menjana satu OPR sahaja.</p></div></div>
+      </div>
+      <div class="filter-bar">
+        <select id="expRecord" class="select" aria-label="Pilih satu rekod untuk OPR" style="flex:1;min-width:min(100%,320px);">
+          <option value="">Pilih satu rekod aktiviti</option>
+        </select>
+        <button type="button" class="btn btn-primary" onclick="window.openSingleOPR()">📄 Jana OPR untuk rekod ini</button>
       </div>
     </div>
   </section>

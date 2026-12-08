@@ -87,6 +87,17 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     years.sort().reverse();
     if (!years.length) years.push(String(new Date().getFullYear()));
 
+    var recordSelect = document.getElementById("expRecord");
+    if (recordSelect) {
+      var singleRecords = allRecords.slice().sort(function(a, b) {
+        return String(b.mula || "").localeCompare(String(a.mula || ""));
+      });
+      recordSelect.innerHTML = '<option value="">Pilih satu rekod aktiviti</option>' + singleRecords.map(function(r) {
+        var date = r.mula ? r.mula + " · " : "";
+        return '<option value="' + esc(r.id) + '">' + esc(date + (r.tajuk || "Aktiviti tanpa tajuk")) + '</option>';
+      }).join("");
+    }
+
     ["feedYear", "expYear"].forEach(function(id) {
       var el = document.getElementById(id);
       if (!el) return;
@@ -567,11 +578,22 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   };
 
   // === PENJANA ONE PAGE REPORT (OPR) MENGIKUT SEKTOR (V5.11) ===
-  window.openSectorOPR = function() {
+  window.openSingleOPR = function() {
+    var select = document.getElementById("expRecord");
+    if (!select || !select.value) {
+      alert("Pilih satu rekod aktiviti dahulu untuk menjana OPR.");
+      return;
+    }
+    window.openSectorOPR(select.value);
+  };
+
+  window.openSectorOPR = function(recordId) {
     var sec = document.getElementById("expSector").value;
     var yr = document.getElementById("expYear").value;
     var rows = allRecords.filter(function(r) {
-      return (sec === "ALL" || r.sektor === sec) && (yr === "ALL" || (r.mula || "").indexOf(yr) === 0);
+      return recordId != null
+        ? String(r.id) === String(recordId)
+        : (sec === "ALL" || r.sektor === sec) && (yr === "ALL" || (r.mula || "").indexOf(yr) === 0);
     }).sort(function(a, b) {
       return String(b.mula || "").localeCompare(String(a.mula || ""));
     });
@@ -583,7 +605,9 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
 
     var secLabel = sec === "ALL" ? "Semua Sektor" : sec;
     var yrLabel = yr === "ALL" ? "Semua Tahun" : yr;
-    document.getElementById("magTitleBar").textContent = "📄 One Page Report (OPR) — " + secLabel + " (" + yrLabel + ") • " + rows.length + " Helaian";
+    document.getElementById("magTitleBar").textContent = recordId != null
+      ? "📄 One Page Report (OPR) — 1 Rekod"
+      : "📄 One Page Report (OPR) — " + secLabel + " (" + yrLabel + ") • " + rows.length + " Helaian";
 
     var html = rows.map(function(r, idx) {
       var imgs = parseImages(r.pic).slice(0, 4);
