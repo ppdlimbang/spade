@@ -87,17 +87,6 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     years.sort().reverse();
     if (!years.length) years.push(String(new Date().getFullYear()));
 
-    var recordSelect = document.getElementById("expRecord");
-    if (recordSelect) {
-      var singleRecords = allRecords.slice().sort(function(a, b) {
-        return String(b.mula || "").localeCompare(String(a.mula || ""));
-      });
-      recordSelect.innerHTML = '<option value="">Pilih satu rekod aktiviti</option>' + singleRecords.map(function(r) {
-        var date = r.mula ? r.mula + " · " : "";
-        return '<option value="' + esc(r.id) + '">' + esc(date + (r.tajuk || "Aktiviti tanpa tajuk")) + '</option>';
-      }).join("");
-    }
-
     ["feedYear", "expYear"].forEach(function(id) {
       var el = document.getElementById(id);
       if (!el) return;
@@ -105,7 +94,28 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     });
     var by = document.getElementById("bookYearSelect");
     if (by) by.innerHTML = years.map(function(y) { return '<option value="' + y + '">Tahun ' + y + '</option>'; }).join("");
+    window.renderOPRRecordOptions();
   }
+
+  window.renderOPRRecordOptions = function() {
+    var recordSelect = document.getElementById("expRecord");
+    if (!recordSelect) return;
+    var sectorSelect = document.getElementById("expSector");
+    var yearSelect = document.getElementById("expYear");
+    var sec = sectorSelect ? sectorSelect.value : "ALL";
+    var yr = yearSelect ? yearSelect.value : "ALL";
+    var current = recordSelect.value;
+    var filteredRecords = allRecords.filter(function(r) {
+      return (sec === "ALL" || r.sektor === sec) && (yr === "ALL" || String(r.mula || "").indexOf(yr) === 0);
+    }).sort(function(a, b) {
+      return String(b.mula || "").localeCompare(String(a.mula || ""));
+    });
+    recordSelect.innerHTML = '<option value="">Pilih satu rekod aktiviti (' + filteredRecords.length + ')</option>' + filteredRecords.map(function(r) {
+      var date = r.mula ? r.mula + " · " : "";
+      return '<option value="' + esc(r.id) + '">' + esc(date + (r.tajuk || "Aktiviti tanpa tajuk")) + '</option>';
+    }).join("");
+    if (filteredRecords.some(function(r) { return String(r.id) === String(current); })) recordSelect.value = current;
+  };
 
   window.loadAllData = function(showLoading) {
     if (showLoading) showStatus(isSupabaseMode ? "Memuatkan rekod daripada Supabase..." : "Memuatkan data terkini daripada Google Sheets...", "info");
