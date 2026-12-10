@@ -252,7 +252,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
       (imgs.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">' +
         imgs.map(function(u) { return '<img src="' + esc(u) + '" style="width:100%;height:210px;object-fit:cover;border-radius:12px;" onerror="this.src=\'' + FALLBACK_IMG + '\'">'; }).join("") + '</div>' : "") +
       '<div style="display:grid;gap:12px;margin-top:12px;">' +
-        [['Sasaran', rec.sasaran], ['Objektif', rec.penerangan], ['Dapatan', rec.dapatan], ['Tindansusul', rec.tindansusul]].filter(function(item) { return item[1]; }).map(function(item) { return '<section><strong>' + esc(item[0]) + '</strong><p style="font-size:14px;line-height:1.75;color:#334155;white-space:pre-line;margin:4px 0 0;">' + esc(item[1]) + '</p></section>'; }).join('') +
+        [['Sasaran', rec.sasaran], ['Objektif', rec.penerangan], ['Dapatan', rec.dapatan], ['Tindak Susul', rec.tindansusul]].filter(function(item) { return item[1]; }).map(function(item) { return '<section><strong>' + esc(item[0]) + '</strong><p style="font-size:14px;line-height:1.75;color:#334155;white-space:pre-line;margin:4px 0 0;">' + esc(item[1]) + '</p></section>'; }).join('') +
       '</div>' +
       ((rec.documents || []).length ? '<div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:14px;"><strong>Lampiran dokumen</strong>' + rec.documents.map(function(file) {
         return '<p style="margin-top:8px;"><a href="' + esc(file.url) + '" target="_blank" rel="noopener noreferrer">📄 ' + esc(file.name || 'Buka PDF') + '</a></p>';
@@ -593,7 +593,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     var yr = document.getElementById("expYear").value;
     var rows = allRecords.filter(function(r) { return (sec === "ALL" || r.sektor === sec) && (yr === "ALL" || (r.mula || "").indexOf(yr) === 0); });
     if (!rows.length) { alert("Tiada rekod untuk sektor dan tahun dipilih."); return; }
-    var csv = ["Tarikh Mula,Tarikh Tamat,Sektor,Tajuk,Tempat,Sasaran,Objektif,Dapatan,Tindansusul,Suka"].concat(rows.map(function(r) {
+    var csv = ["Tarikh Mula,Tarikh Tamat,Sektor,Tajuk,Tempat,Sasaran,Objektif,Dapatan,Tindak Susul,Suka"].concat(rows.map(function(r) {
       return [r.mula, r.tamat, r.sektor, r.tajuk, r.tempat, r.sasaran, r.penerangan, r.dapatan, r.tindansusul, r.likes].map(function(v) {
         return '"' + String(v || "").replace(/"/g, '""') + '"';
       }).join(",");
@@ -671,7 +671,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
           '<div class="opr-meta-cell"><div class="opr-meta-k">Tempat / Platform</div><div class="opr-meta-v">📍 ' + esc(r.tempat || "-") + '</div></div>' +
         '</div>' +
         '<div class="opr-sec-head">Ringkasan & Impak Pelaksanaan</div>' +
-        '<div class="opr-summary-box">' + [['Sasaran', r.sasaran], ['Objektif', r.penerangan], ['Dapatan', r.dapatan], ['Tindansusul', r.tindansusul]].filter(function(item) { return item[1]; }).map(function(item) { return '<p><strong>' + esc(item[0]) + ':</strong><br>' + esc(item[1]) + '</p>'; }).join('') + '</div>' +
+        '<div class="opr-summary-box">' + [['Sasaran', r.sasaran], ['Objektif', r.penerangan], ['Dapatan', r.dapatan], ['Tindak Susul', r.tindansusul]].filter(function(item) { return item[1]; }).map(function(item) { return '<p><strong>' + esc(item[0]) + ':</strong><br>' + esc(item[1]) + '</p>'; }).join('') + '</div>' +
         '<div class="opr-gallery-wrap">' +
           '<div class="opr-sec-head">Dokumentasi Bergambar</div>' +
           galleryHTML +
