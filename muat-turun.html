@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="spade.css?v=editorial-20261126">
-  <script type="module" src="spade.js?v=quiet-loading-20261210"></script>
+  <script type="module" src="spade.js?v=single-record-opr-20261210"></script>
 </head>
 <body data-page="muatturun">
 <div class="app-shell">
@@ -51,22 +51,20 @@
         <div class="section-title">
           <div class="accent-bar"></div>
           <div>
-            <h2>Muat Turun One Page Report (OPR) & Eksport Data Mengikut Sektor</h2>
-            <p>Pilih sektor dan tahun untuk menjana One Page Report (PDF A4) yang kemas atau muat turun fail CSV</p>
+            <h2>Jana One Page Report (OPR)</h2>
+            <p>Pilih sektor, tahun dan satu rekod untuk menjana One Page Report (PDF A4)</p>
           </div>
         </div>
       </div>
       <div class="filter-bar">
         <select id="expSector" class="select" onchange="window.renderOPRRecordOptions()"><option value="ALL">Semua Sektor / Unit</option></select>
         <select id="expYear" class="select" onchange="window.renderOPRRecordOptions()"><option value="ALL">Semua Tahun</option></select>
-        <button type="button" class="btn btn-primary" onclick="window.openSectorOPR()">📄 Jana One Page Report (OPR)</button>
-        <button type="button" class="btn btn-emerald" onclick="window.exportCSV()">📥 Muat Turun CSV</button>
       </div>
       <div class="filter-bar">
         <select id="expRecord" class="select" aria-label="Pilih satu rekod untuk OPR" style="flex:1;min-width:min(100%,320px);">
           <option value="">Pilih satu rekod aktiviti</option>
         </select>
-        <button type="button" class="btn btn-primary" onclick="window.openSingleOPR()">📄 Jana OPR satu rekod</button>
+        <button type="button" class="btn btn-primary" onclick="window.openSingleOPR()">Jana OPR</button>
       </div>
     </div>
   </section>

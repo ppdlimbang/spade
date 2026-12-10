@@ -561,24 +561,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     }).join("") : '<div style="font-size:13px;color:#64748b;">Belum ada maklum balas.</div>';
   };
 
-  // === EKSPORT CSV ===
-  window.exportCSV = function() {
-    var sec = document.getElementById("expSector").value;
-    var yr = document.getElementById("expYear").value;
-    var rows = allRecords.filter(function(r) { return (sec === "ALL" || r.sektor === sec) && (yr === "ALL" || (r.mula || "").indexOf(yr) === 0); });
-    if (!rows.length) { alert("Tiada rekod untuk sektor dan tahun dipilih."); return; }
-    var csv = ["Tarikh Mula,Tarikh Tamat,Sektor,Tajuk,Tempat,Sasaran,Objektif,Dapatan,Tindak Susul,Suka"].concat(rows.map(function(r) {
-      return [r.mula, r.tamat, r.sektor, r.tajuk, r.tempat, r.sasaran, r.penerangan, r.dapatan, r.tindansusul, r.likes].map(function(v) {
-        return '"' + String(v || "").replace(/"/g, '""') + '"';
-      }).join(",");
-    })).join("\n");
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
-    a.download = "SPaDe_PPD_Limbang_" + yr + ".csv";
-    a.click();
-  };
-
-  // === PENJANA ONE PAGE REPORT (OPR) MENGIKUT SEKTOR (V5.11) ===
+  // === PENJANA ONE PAGE REPORT (OPR) SATU REKOD ===
   window.openSingleOPR = function() {
     var select = document.getElementById("expRecord");
     if (!select || !select.value) {
@@ -589,32 +572,24 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   };
 
   window.openSectorOPR = function(recordId) {
-    var sec = document.getElementById("expSector").value;
-    var yr = document.getElementById("expYear").value;
-    var rows = allRecords.filter(function(r) {
-      return recordId != null
-        ? String(r.id) === String(recordId)
-        : (sec === "ALL" || r.sektor === sec) && (yr === "ALL" || (r.mula || "").indexOf(yr) === 0);
-    }).sort(function(a, b) {
-      return String(b.mula || "").localeCompare(String(a.mula || ""));
-    });
+    if (recordId == null || recordId === "") {
+      alert("Pilih satu rekod aktiviti dahulu untuk menjana OPR.");
+      return;
+    }
+    var rows = allRecords.filter(function(r) { return String(r.id) === String(recordId); });
 
     if (!rows.length) {
       alert("Tiada rekod ditemui untuk menjana One Page Report bagi pilihan ini.");
       return;
     }
 
-    var secLabel = sec === "ALL" ? "Semua Sektor" : sec;
-    var yrLabel = yr === "ALL" ? "Semua Tahun" : yr;
-    document.getElementById("magTitleBar").textContent = recordId != null
-      ? "📄 One Page Report (OPR) — 1 Rekod"
-      : "📄 One Page Report (OPR) — " + secLabel + " (" + yrLabel + ") • " + rows.length + " Helaian";
+    document.getElementById("magTitleBar").textContent = "One Page Report (OPR) — 1 Rekod";
 
     var html = rows.map(function(r, idx) {
       var imgs = parseImages(r.pic).slice(0, 4);
       var tarikhStr = r.mula || "-";
       if (r.tamat && r.tamat !== r.mula) tarikhStr += " hingga " + r.tamat;
-      var refNo = "OPR-" + ("0" + (idx + 1)).slice(-2) + "/" + ((r.mula || yrLabel).slice(0, 4));
+      var refNo = "OPR-01/" + ((r.mula || "").slice(0, 4));
       var gClass = imgs.length <= 1 ? "g1" : (imgs.length === 2 ? "g2" : (imgs.length === 3 ? "g3" : "g4"));
 
       var galleryHTML = imgs.length
