@@ -117,7 +117,6 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   };
 
   window.loadAllData = function(showLoading) {
-    if (showLoading) showStatus(isSupabaseMode ? "Memuatkan rekod daripada Supabase..." : "Memuatkan data terkini daripada Google Sheets...", "info");
     if (isSupabaseMode) {
       Promise.all([backendApi.getSpadeActivities(), backendApi.getSpadeFeedback()])
         .then(function(results) {
