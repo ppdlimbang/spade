@@ -6,6 +6,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   var isSupabaseMode = !!backendApi && !isGasMode;
   var authUser = null;
   var isStaffUser = false;
+  var authCheckVersion = 0;
   var SECTOR_ORDER = [
     "Sektor Pengurusan", "Sektor Perancangan", "Sektor Pembelajaran",
     "Sektor Pengurusan Sekolah", "Sektor Pembangunan Murid",
@@ -814,17 +815,19 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
 
   if (isSupabaseMode) {
     backendApi.subscribeAuth(async function(user) {
+      var checkVersion = ++authCheckVersion;
+      var hasStaffAccess = false;
       authUser = user; isStaffUser = false;
+      var authButton = document.getElementById("authButton");
+      if (authButton) authButton.textContent = user ? "Log keluar staf" : "Log masuk staf";
       if (user) {
-        try { isStaffUser = await backendApi.isStaff(user); }
+        try { hasStaffAccess = await backendApi.isStaff(user); }
         catch (err) { console.warn("Pengesahan staf gagal.", err); }
       }
-      var authButton = document.getElementById("authButton");
-      authButton.textContent = user ? "Log keluar staf" : "Log masuk staf";
-      if (user && !isStaffUser) showStatus("Akaun ini belum diberikan akses staf. Semak jadual staff dalam Supabase.", "error");
-      else if (user) showStatus("Log masuk staf berjaya.", "info");
+      if (checkVersion !== authCheckVersion) return;
+      isStaffUser = hasStaffAccess;
+      showStatus("");
       window.renderAdminTable();
-      window.loadAllData(true);
     });
   }
 
