@@ -9,7 +9,10 @@ create table if not exists public.activities (
   mula text not null,
   tamat text not null,
   tarikh text not null,
+  sasaran text not null default '',
   penerangan text not null check (char_length(penerangan) between 1 and 5000),
+  dapatan text not null default '',
+  tindansusul text not null default '',
   pic text not null default '',
   likes integer not null default 0 check (likes >= 0),
   media jsonb not null default '[]'::jsonb,
@@ -71,7 +74,7 @@ drop policy if exists staff_own_read on public.staff;
 create policy staff_own_read on public.staff for select to authenticated using (user_id = auth.uid());
 
 grant select on public.activities, public.feedback to anon, authenticated;
-grant insert (tajuk, sektor, tempat, mula, tamat, tarikh, penerangan) on public.activities to anon, authenticated;
+grant insert (tajuk, sektor, tempat, mula, tamat, tarikh, sasaran, penerangan, dapatan, tindansusul) on public.activities to anon, authenticated;
 grant update (pic, media, documents) on public.activities to anon;
 grant insert on public.activities to authenticated;
 grant update, delete on public.activities to authenticated;
@@ -79,8 +82,8 @@ grant insert on public.feedback to anon, authenticated;
 grant select on public.staff to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('spade-media', 'spade-media', true, 10485760, array['image/jpeg','image/png','image/webp','application/pdf'])
-on conflict (id) do update set public = true, file_size_limit = 10485760,
+values ('spade-media', 'spade-media', true, 20971520, array['image/jpeg','image/png','image/webp','application/pdf'])
+on conflict (id) do update set public = true, file_size_limit = 20971520,
   allowed_mime_types = array['image/jpeg','image/png','image/webp','application/pdf'];
 
 drop policy if exists spade_media_public_upload on storage.objects;
