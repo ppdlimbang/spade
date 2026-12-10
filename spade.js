@@ -51,13 +51,14 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   function showStatus(msg, type) {
     var el = document.getElementById("statusBanner");
     if (!el) return;
+    if (/Akaun ini belum diberikan akses staf|Semak jadual staff dalam Supabase/i.test(String(msg || ""))) msg = "";
     if (!msg) { el.className = "status-banner"; el.textContent = ""; return; }
     el.className = "status-banner " + (type || "info");
     el.textContent = msg;
   }
 
   window.switchTab = function(tabId) {
-    var files = { feed: "index.html", pengisian: "pengisian.html", tetapan: "tetapan.html", analitik: "analitik.html", muatturun: "muat-turun.html", kenali: "kenali.html" };
+    var files = { feed: "index.html", pengisian: "pengisian.html", tetapan: "tetapan.html?v=quiet-auth-banner-filter-20261210", analitik: "analitik.html", muatturun: "muat-turun.html", kenali: "kenali.html" };
     window.location.href = files[tabId] || "index.html";
   };
 
