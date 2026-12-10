@@ -88,7 +88,7 @@
     .btn-danger { background: #fee2e2; color: #b91c1c; }
 
     /* CAROUSEL */
-    .carousel-box { position: relative; border-radius: 20px; overflow: hidden; height: 400px; background: #0f172a; }
+    .carousel-box { position: relative; border-radius: 20px; overflow: hidden; height: 500px; background: #0f172a; }
     .carousel-slide { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.45s ease; cursor: pointer; }
     .carousel-slide.active { opacity: 1; pointer-events: auto; }
     .carousel-slide img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
@@ -96,7 +96,7 @@
     .carousel-content { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 30px; color: #fff; z-index: 3; }
     .carousel-badge { display: inline-block; background: rgba(79, 70, 229, 0.9); color: #fff; font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; margin-bottom: 10px; }
     .carousel-title { font-size: clamp(20px, 3vw, 30px); font-weight: 900; line-height: 1.18; margin-bottom: 8px; }
-    .carousel-desc { font-size: 13.5px; color: rgba(241, 245, 249, 0.88); max-width: 780px; line-height: 1.5; margin-bottom: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .carousel-desc { font-size: 13.5px; color: rgba(241, 245, 249, 0.88); max-width: 780px; line-height: 1.5; margin-bottom: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .carousel-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 12px; color: #cbd5e1; }
     .carousel-nav-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); background: rgba(15, 23, 42, 0.55); color: #fff; font-size: 18px; cursor: pointer; }
     .carousel-prev { left: 16px; }
@@ -110,7 +110,7 @@
     .input, .select, .textarea { font-family: inherit; font-size: 13.5px; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 11px; background: #fff; color: #0f172a; outline: none; }
     .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     @media (max-width: 960px) { .cards-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 640px) { .cards-grid { grid-template-columns: 1fr; } .carousel-box { height: 330px; } }
+    @media (max-width: 640px) { .cards-grid { grid-template-columns: 1fr; } .carousel-box { height: 430px; } }
     .feed-card { background: #fff; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); cursor: pointer; }
     .feed-thumb { height: 195px; background: #e2e8f0; overflow: hidden; }
     .feed-thumb img { width: 100%; height: 100%; object-fit: cover; }
