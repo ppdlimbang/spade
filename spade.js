@@ -24,7 +24,6 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   var allRecords = [];
   var allFeedback = [];
   var pendingImages = [];
-  var pendingPdf = null;
   var imageProcessing = false;
   var carouselIdx = 0;
   var carouselTimer = null;
@@ -334,28 +333,6 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   };
   window.removePendingImg = function(i) { pendingImages.splice(i, 1); window.renderImagePreviews(); };
 
-  window.handlePdfFile = function(files) {
-    var input = document.getElementById('fPdf');
-    var file = files && files[0];
-    if (!file) return;
-    if ((file.type && file.type !== 'application/pdf') || !/\.pdf$/i.test(file.name)) {
-      showStatus('Pilih satu fail PDF sahaja.', 'error'); input.value = ''; return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      showStatus('Saiz PDF maksimum 10 MB.', 'error'); input.value = ''; return;
-    }
-    pendingPdf = file;
-    var label = document.getElementById('pdfFileLabel');
-    if (label) label.textContent = file.name + ' (' + (file.size / 1024 / 1024).toFixed(2) + ' MB)';
-  };
-  window.removePendingPdf = function() {
-    pendingPdf = null;
-    var input = document.getElementById('fPdf');
-    var label = document.getElementById('pdfFileLabel');
-    if (input) input.value = '';
-    if (label) label.textContent = 'Tiada PDF dipilih';
-  };
-
   function dataUrlToBlob(dataUrl) {
     var parts = dataUrl.split(',');
     var mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
@@ -369,7 +346,6 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     for (var i = 0; i < pendingImages.length; i++) {
       uploaded.push(await backendApi.uploadSpadeMedia(activityId, dataUrlToBlob(pendingImages[i].data), 'image', i + 1));
     }
-    if (pendingPdf) uploaded.push(await backendApi.uploadSpadeMedia(activityId, pendingPdf, 'pdf', 1));
     return uploaded;
   }
 
@@ -378,7 +354,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     if (imageProcessing) { showStatus("Tunggu sehingga gambar selesai dikecilkan.", "error"); return; }
     if (isSupabaseMode) {
       var backendBtn = document.getElementById("btnSubmitRecord");
-      backendBtn.disabled = true; backendBtn.textContent = (pendingImages.length || pendingPdf) ? "Menyimpan rekod dan lampiran..." : "Menyimpan rekod...";
+      backendBtn.disabled = true; backendBtn.textContent = pendingImages.length ? "Menyimpan rekod dan lampiran..." : "Menyimpan rekod...";
       var activityId = null;
       var uploadedAssets = [];
       backendApi.addSpadeActivity({
@@ -399,7 +375,6 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
         backendBtn.disabled = false; backendBtn.textContent = "Hantar & Simpan Rekod";
         document.getElementById("addRecordForm").reset();
         pendingImages = []; window.renderImagePreviews();
-        window.removePendingPdf();
         showStatus("Rekod dan lampiran berjaya disimpan ke Supabase.", "info");
         window.loadAllData(true);
         window.switchTab("feed", document.querySelectorAll(".nav-btn")[0]);

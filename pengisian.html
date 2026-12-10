@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="spade.css?v=editorial-20261126">
-  <script type="module" src="spade.js?v=optional-followup-fields-20261210"></script>
+  <script type="module" src="spade.js?v=hide-pdf-upload-20261210"></script>
 </head>
 <body data-page="pengisian">
 <div class="app-shell">
@@ -60,15 +60,6 @@
           </div>
           <div id="imagePreviewStrip" class="preview-strip"></div>
           <p style="color:#475569;font-size:12px;margin-top:8px;">Maksimum 4 gambar JPEG, PNG atau WebP, 20 MB setiap satu. Gambar akan dikecilkan pada pelayar sebelum dihantar ke Supabase.</p>
-        </div>
-        <div class="field full">
-          <label>Lampiran Dokumen PDF (Pilihan, maksimum 1)</label>
-          <div class="drop-zone" onclick="document.getElementById('fPdf').click()">
-            <div style="font-weight:700;color:#334155;">📄 Klik di sini untuk memilih dokumen PDF</div>
-            <input id="fPdf" type="file" accept="application/pdf,.pdf" style="display:none;" onchange="window.handlePdfFile(this.files)">
-          </div>
-          <div style="display:flex;align-items:center;gap:12px;margin-top:8px;font-size:12px;color:#475569;"><span id="pdfFileLabel">Tiada PDF dipilih</span><button type="button" class="btn btn-outline" style="padding:4px 9px;font-size:12px;" onclick="window.removePendingPdf()">Buang PDF</button></div>
-          <p style="color:#475569;font-size:12px;margin-top:6px;">Saiz PDF maksimum 10 MB. Fail disimpan di Neon Object Storage dan dipautkan pada rekod.</p>
         </div>
         <div class="field full" style="display:flex; justify-content:flex-end;">
           <button id="btnSubmitRecord" type="submit" class="btn btn-primary" style="padding:12px 24px;">💾 Hantar & Simpan Rekod</button>
