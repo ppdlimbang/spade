@@ -1,5 +1,5 @@
 let backendApi = null;
-try { backendApi = await import('./backend-client.js'); }
+try { backendApi = await import('./backend-client.js?v=edit-authenticated-records-20261210'); }
 catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
 (function() {
   var isGasMode = typeof google !== "undefined" && !!google.script?.run;
@@ -58,7 +58,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   }
 
   window.switchTab = function(tabId) {
-    var files = { feed: "index.html", pengisian: "pengisian.html", tetapan: "tetapan.html?v=quiet-auth-banner-filter-20261210", analitik: "analitik.html", muatturun: "muat-turun.html", kenali: "kenali.html" };
+    var files = { feed: "index.html", pengisian: "pengisian.html", tetapan: "tetapan.html?v=edit-authenticated-records-20261210", analitik: "analitik.html", muatturun: "muat-turun.html", kenali: "kenali.html" };
     window.location.href = files[tabId] || "index.html";
   };
 
@@ -428,15 +428,15 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     });
     if (!rows.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Tiada rekod ditemui.</td></tr>'; return; }
     tbody.innerHTML = rows.map(function(r) {
-      if (isSupabaseMode && !isStaffUser) return '<tr><td>' + esc(r.mula || "-") + '</td><td style="font-weight:700;">' + esc(r.tajuk) + '</td><td><span class="sector-pill">' + esc(r.sektor) + '</span></td><td>' + esc(r.tempat || "-") + '</td><td style="text-align:right;color:#64748b;font-size:12px;">Staf sahaja</td></tr>';
+      if (isSupabaseMode && !authUser) return '<tr><td>' + esc(r.mula || "-") + '</td><td style="font-weight:700;">' + esc(r.tajuk) + '</td><td><span class="sector-pill">' + esc(r.sektor) + '</span></td><td>' + esc(r.tempat || "-") + '</td><td style="text-align:right;color:#64748b;font-size:12px;">Log masuk untuk edit</td></tr>';
+      var deleteAction = isSupabaseMode && !isStaffUser ? '' : ' <button type="button" class="btn btn-danger" style="padding:6px 10px;font-size:12px;" onclick="window.confirmDelete(\'' + esc(r.id) + '\')">🗑️</button>';
       return '<tr><td>' + esc(r.mula || "-") + '</td><td style="font-weight:700;">' + esc(r.tajuk) + '</td><td><span class="sector-pill">' + esc(r.sektor) + '</span></td><td>' + esc(r.tempat || "-") + '</td>' +
-        '<td style="text-align:right;white-space:nowrap;"><button type="button" class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="window.openEdit(\'' + esc(r.id) + '\')">✏️ Edit</button> ' +
-        '<button type="button" class="btn btn-danger" style="padding:6px 10px;font-size:12px;" onclick="window.confirmDelete(\'' + esc(r.id) + '\')">🗑️</button></td></tr>';
+        '<td style="text-align:right;white-space:nowrap;"><button type="button" class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="window.openEdit(\'' + esc(r.id) + '\')">✏️ Edit</button>' + deleteAction + '</td></tr>';
     }).join("");
   };
 
   window.openEdit = function(id) {
-    if (isSupabaseMode && !isStaffUser) { showStatus("Log masuk staf diperlukan untuk mengedit rekod.", "error"); return; }
+    if (isSupabaseMode && !authUser) { showStatus("Log masuk diperlukan untuk mengedit rekod.", "error"); return; }
     var r = allRecords.find(function(x) { return x.id === id; });
     if (!r) return;
     document.getElementById("eId").value = r.id;
@@ -455,7 +455,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   window.handleUpdateRecord = function(e) {
     e.preventDefault();
     if (isSupabaseMode) {
-      if (!isStaffUser) { showStatus("Log masuk staf diperlukan untuk mengemas kini rekod.", "error"); return; }
+      if (!authUser) { showStatus("Log masuk diperlukan untuk mengemas kini rekod.", "error"); return; }
       var backendEditBtn = document.getElementById("btnSaveEdit");
       backendEditBtn.disabled = true;
       backendApi.updateSpadeActivity(document.getElementById("eId").value, {

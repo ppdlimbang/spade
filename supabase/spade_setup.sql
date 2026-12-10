@@ -49,9 +49,10 @@ drop policy if exists activities_staff_insert on public.activities;
 create policy activities_staff_insert on public.activities for insert to authenticated
   with check (exists (select 1 from public.staff where user_id = auth.uid()));
 drop policy if exists activities_staff_update on public.activities;
-create policy activities_staff_update on public.activities for update to authenticated
-  using (exists (select 1 from public.staff where user_id = auth.uid()))
-  with check (exists (select 1 from public.staff where user_id = auth.uid()));
+drop policy if exists activities_authenticated_update on public.activities;
+create policy activities_authenticated_update on public.activities for update to authenticated
+  using (auth.uid() is not null)
+  with check (auth.uid() is not null);
 drop policy if exists activities_staff_delete on public.activities;
 create policy activities_staff_delete on public.activities for delete to authenticated
   using (exists (select 1 from public.staff where user_id = auth.uid()));
@@ -77,7 +78,9 @@ grant select on public.activities, public.feedback to anon, authenticated;
 grant insert (tajuk, sektor, tempat, mula, tamat, tarikh, sasaran, penerangan, dapatan, tindansusul) on public.activities to anon, authenticated;
 grant update (pic, media, documents) on public.activities to anon;
 grant insert on public.activities to authenticated;
-grant update, delete on public.activities to authenticated;
+revoke update on public.activities from authenticated;
+grant update (tajuk, sektor, tempat, mula, tamat, tarikh, sasaran, penerangan, dapatan, tindansusul, updated_at) on public.activities to authenticated;
+grant delete on public.activities to authenticated;
 grant insert on public.feedback to anon, authenticated;
 grant select on public.staff to authenticated;
 
