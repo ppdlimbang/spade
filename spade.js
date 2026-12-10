@@ -771,7 +771,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
         var images = parseImages(rec.pic);
         var media = images.length
           ? '<div class="story-media ' + (images.length > 8 ? 'image-count-many' : 'image-count-' + images.length) + '">' + images.map(function(url, imageIndex) {
-              return '<div class="story-image image-' + (imageIndex + 1) + '"><img src="' + esc(url) + '" alt="Foto program ' + (imageIndex + 1) + '" loading="lazy" onload="var a=this.closest(\'.mag-art\');if(a){var imgs=a.querySelectorAll(\'.story-image img\'),land=0,port=0;imgs.forEach(function(i){if(i.complete){if(i.naturalWidth>i.naturalHeight*1.15)land++;else if(i.naturalHeight>i.naturalWidth*1.15)port++;}});if(land>imgs.length/2)a.classList.add(\'photo-landscape\');else if(port>imgs.length/2)a.classList.add(\'photo-portrait\');}" onerror="this.src=\'' + FALLBACK_IMG + '\'"></div>';
+              return '<div class="story-image image-' + (imageIndex + 1) + '"><img src="' + esc(url) + '" alt="Foto program ' + (imageIndex + 1) + '" loading="lazy" onerror="this.src=\'' + FALLBACK_IMG + '\'"></div>';
             }).join("") + '<span class="story-image-count">' + images.length + ' FOTO</span></div>'
           : '<div class="story-media story-no-image"><span>' + ("0" + (item.idx + 1)).slice(-2) + '</span><small>CATATAN<br>PROGRAM</small></div>';
         var description = (rec.penerangan || "").trim();
