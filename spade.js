@@ -587,51 +587,65 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
 
     document.getElementById("magTitleBar").textContent = "One Page Report (OPR) — 1 Rekod";
 
+    var BULAN = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
+    function fmtTarikh(s) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || "");
+      return m ? parseInt(m[3], 10) + " " + BULAN[parseInt(m[2], 10) - 1] + " " + m[1] : (s || "-");
+    }
+    var now = new Date();
+    var dijana = now.getDate() + " " + BULAN[now.getMonth()] + " " + now.getFullYear();
+    var pad2 = function(n) { return ("0" + n).slice(-2); };
+
     var html = rows.map(function(r, idx) {
       var imgs = parseImages(r.pic).slice(0, 4);
-      var tarikhStr = r.mula || "-";
-      if (r.tamat && r.tamat !== r.mula) tarikhStr += " hingga " + r.tamat;
-      var refNo = "OPR-01/" + ((r.mula || "").slice(0, 4));
+      var tarikhStr = fmtTarikh(r.mula);
+      if (r.tamat && r.tamat !== r.mula) tarikhStr += " – " + fmtTarikh(r.tamat);
+      var refNo = "OPR/" + ((r.mula || "").slice(0, 4) || now.getFullYear()) + "/" + String(r.id).slice(-4).toUpperCase();
       var gClass = imgs.length <= 1 ? "g1" : (imgs.length === 2 ? "g2" : (imgs.length === 3 ? "g3" : "g4"));
 
       var galleryHTML = imgs.length
         ? '<div class="opr-gallery-grid ' + gClass + '">' + imgs.map(function(u, k) {
-            return '<div class="opr-photo-card"><img src="' + esc(u) + '" onerror="this.src=\'' + FALLBACK_IMG + '\'"></div>';
+            return '<div class="opr-photo-card"><img src="' + esc(u) + '" alt="" onerror="this.src=\'' + FALLBACK_IMG + '\'"><span class="opr-photo-tag">' + pad2(k + 1) + '</span></div>';
           }).join("") + '</div>'
-        : '<div style="flex:1;border:1px dashed #cbd5e1;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:8.5pt;">Tiada lampiran gambar direkodkan untuk program ini.</div>';
+        : '<div class="opr-no-photo">Tiada lampiran gambar direkodkan untuk program ini.</div>';
+
+      var summaryRows = [['Sasaran', r.sasaran], ['Objektif', r.penerangan], ['Dapatan', r.dapatan], ['Tindak Susul', r.tindansusul]]
+        .filter(function(item) { return item[1]; })
+        .map(function(item) {
+          return '<div class="opr-row"><div class="opr-row-k">' + esc(item[0]) + '</div><div class="opr-row-v">' + esc(item[1]) + '</div></div>';
+        }).join("");
 
       return '<section class="a4-page opr-page">' +
-        '<div class="opr-banner">' +
-          '<div>' +
-            '<div class="opr-kicker">PEJABAT PENDIDIKAN DAERAH LIMBANG • SARAWAK</div>' +
-            '<div class="opr-main-heading">ONE PAGE REPORT (OPR)</div>' +
-            '<div class="opr-sub-heading">' + esc(r.sektor) + '</div>' +
+        '<div class="opr-topbar"></div>' +
+        '<div class="opr-body">' +
+          '<header class="opr-header">' +
+            '<div class="opr-org"><img class="opr-logo" src="assets/logo-ppdl.png" alt="Kementerian Pendidikan — Pejabat Pendidikan Daerah Limbang"></div>' +
+            '<div class="opr-doc">' +
+              '<div class="opr-doc-type">ONE PAGE REPORT</div>' +
+              '<div class="opr-doc-meta"><span>No. Rujukan <b>' + esc(refNo) + '</b></span><span>Dijana <b>' + esc(dijana) + '</b></span></div>' +
+            '</div>' +
+          '</header>' +
+          '<div class="opr-hero">' +
+            '<span class="opr-chip">' + esc(r.sektor || "Sektor / Unit") + '</span>' +
+            '<h1 class="opr-prog-title">' + esc(r.tajuk) + '</h1>' +
           '</div>' +
-          '<div class="opr-ref-box">' +
-            '<div style="font-size:6.2pt;letter-spacing:0.12em;opacity:0.85;">RUJUKAN LAPORAN</div>' +
-            '<div style="font-size:10.5pt;font-weight:900;color:#fde68a;margin-top:0.5mm;">' + esc(refNo) + '</div>' +
+          '<div class="opr-meta-grid">' +
+            '<div class="opr-meta-cell"><div class="opr-meta-k">Penganjur</div><div class="opr-meta-v">' + esc(r.sektor || "-") + '</div></div>' +
+            '<div class="opr-meta-cell"><div class="opr-meta-k">Tarikh Pelaksanaan</div><div class="opr-meta-v">' + esc(tarikhStr) + '</div></div>' +
+            '<div class="opr-meta-cell"><div class="opr-meta-k">Tempat / Platform</div><div class="opr-meta-v">' + esc(r.tempat || "-") + '</div></div>' +
+          '</div>' +
+          '<div class="opr-sec-head"><span>01</span>Ringkasan Pelaksanaan</div>' +
+          '<div class="opr-summary">' + (summaryRows || '<div class="opr-empty-note">Tiada ringkasan pelaksanaan direkodkan.</div>') + '</div>' +
+          '<div class="opr-gallery-wrap">' +
+            '<div class="opr-sec-head"><span>02</span>Dokumentasi Bergambar</div>' +
+            galleryHTML +
+          '</div>' +
+          '<div class="opr-sign-row">' +
+            '<div><div class="opr-sign-lbl">Disediakan oleh</div><div class="opr-sign-line"></div><div class="opr-sign-role">Penyelaras Program, ' + esc(r.sektor || "-") + '</div><div class="opr-sign-date">Tarikh:</div></div>' +
+            '<div><div class="opr-sign-lbl">Disahkan oleh</div><div class="opr-sign-line"></div><div class="opr-sign-role">Pegawai Pendidikan Daerah / Ketua Sektor</div><div class="opr-sign-date">Tarikh:</div></div>' +
           '</div>' +
         '</div>' +
-        '<div class="opr-title-block">' +
-          '<div class="opr-title-lbl">NAMA PROGRAM / AKTIVITI</div>' +
-          '<div class="opr-prog-title">' + esc(r.tajuk) + '</div>' +
-        '</div>' +
-        '<div class="opr-meta-grid">' +
-          '<div class="opr-meta-cell"><div class="opr-meta-k">Sektor / Unit Penganjur</div><div class="opr-meta-v">' + esc(r.sektor) + '</div></div>' +
-          '<div class="opr-meta-cell"><div class="opr-meta-k">Tarikh Pelaksanaan</div><div class="opr-meta-v">📅 ' + esc(tarikhStr) + '</div></div>' +
-          '<div class="opr-meta-cell"><div class="opr-meta-k">Tempat / Platform</div><div class="opr-meta-v">📍 ' + esc(r.tempat || "-") + '</div></div>' +
-        '</div>' +
-        '<div class="opr-sec-head">Ringkasan & Impak Pelaksanaan</div>' +
-        '<div class="opr-summary-box">' + [['Sasaran', r.sasaran], ['Objektif', r.penerangan], ['Dapatan', r.dapatan], ['Tindak Susul', r.tindansusul]].filter(function(item) { return item[1]; }).map(function(item) { return '<p><strong>' + esc(item[0]) + ':</strong><br>' + esc(item[1]) + '</p>'; }).join('') + '</div>' +
-        '<div class="opr-gallery-wrap">' +
-          '<div class="opr-sec-head">Dokumentasi Bergambar</div>' +
-          galleryHTML +
-        '</div>' +
-        '<div class="opr-sign-row">' +
-          '<div><strong>Disediakan oleh:</strong><div class="opr-sign-line"></div><div style="margin-top:1.5mm;font-size:6.8pt;">Penyelaras Program / ' + esc(r.sektor) + '</div></div>' +
-          '<div><strong>Disahkan oleh:</strong><div class="opr-sign-line"></div><div style="margin-top:1.5mm;font-size:6.8pt;">Pegawai Pendidikan Daerah / Ketua Sektor</div></div>' +
-        '</div>' +
-        '<div class="page-footer"><span>ONE PAGE REPORT • SPaDe PPD LIMBANG</span><span class="page-num-pill">OPR ' + ("0" + (idx + 1)).slice(-2) + ' / ' + ("0" + rows.length).slice(-2) + '</span></div>' +
+        '<footer class="opr-footer"><span><b>SPaDe</b> • SISTEM PENGUMPULAN DATA eBULETIN • PPD LIMBANG</span><span class="opr-page-no">' + pad2(idx + 1) + ' / ' + pad2(rows.length) + '</span></footer>' +
       '</section>';
     }).join("");
 
