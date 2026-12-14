@@ -593,7 +593,6 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
       return m ? parseInt(m[3], 10) + " " + BULAN[parseInt(m[2], 10) - 1] + " " + m[1] : (s || "-");
     }
     var now = new Date();
-    var dijana = now.getDate() + " " + BULAN[now.getMonth()] + " " + now.getFullYear();
     var pad2 = function(n) { return ("0" + n).slice(-2); };
     var ICON = {
       penganjur: '<path d="M4 21V6l8-3 8 3v15"/><path d="M9 21v-5h6v5"/><path d="M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01"/>',
@@ -640,7 +639,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
             '<div class="opr-doc">' +
               '<div class="opr-doc-kicker">Laporan Satu Halaman</div>' +
               '<div class="opr-doc-type">ONE PAGE REPORT</div>' +
-              '<div class="opr-doc-meta"><span>No. Rujukan<b>' + esc(refNo) + '</b></span><span>Tarikh Dijana<b>' + esc(dijana) + '</b></span></div>' +
+              '<div class="opr-doc-meta"><span>No. Rujukan<b>' + esc(refNo) + '</b></span></div>' +
             '</div>' +
           '</header>' +
           '<div class="opr-hero">' + heroImg + '<div class="opr-hero-deco"></div>' +
