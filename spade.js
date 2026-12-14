@@ -730,93 +730,107 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     var qObj = activeMagContext.qObj, year = activeMagContext.year, recs = activeMagContext.recs;
     var cssVars = "--ed-primary:" + qObj.primary + ";--ed-dark:" + qObj.dark + ";--ed-soft:" + qObj.soft + ";";
     var issueNo = String(qObj.vol || "").replace(/\D/g, "").slice(-2) || "01";
-    var covHTML = '<section class="a4-page cover-page editorial-cover" style="' + cssVars + '">' +
-      '<div class="cover-art-grid"></div><div class="cover-orbit cover-orbit-one"></div><div class="cover-orbit cover-orbit-two"></div>' +
-      '<div class="cover-publisher"><span class="cover-monogram">S</span><span>PEJABAT PENDIDIKAN DAERAH LIMBANG<br>ARKIB DIGITAL · SARAWAK</span></div>' +
-      '<div class="cover-issue"><span>EDISI SUKU TAHUN</span><strong>' + issueNo + '</strong><small>' + year + '</small></div>' +
-      '<div class="cover-title-block"><span class="cover-overline">JURNAL PROGRAM & WARGA PENDIDIKAN</span><h1>eBuletin<span>Limbang</span></h1><p>' + qObj.months + ' ' + year + '</p></div>' +
-      '<div class="cover-artwork" aria-hidden="true"><svg viewBox="0 0 440 500" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="coverGlass" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#3ec8ee" stop-opacity=".27"/><stop offset="1" stop-color="#9184ff" stop-opacity=".12"/></linearGradient></defs><circle cx="218" cy="246" r="188" fill="#31d6ee" opacity=".08"/><circle cx="218" cy="246" r="154" fill="none" stroke="#75ddff" stroke-opacity=".3"/><path d="M20 115h58l30 30M340 76h44v44m-4 239h-49l-25 25M46 343h42" fill="none" stroke="#54dbee" stroke-opacity=".65" stroke-width="2"/><circle cx="20" cy="115" r="5" fill="#ffca72"/><circle cx="384" cy="76" r="5" fill="#ffca72"/><circle cx="46" cy="343" r="5" fill="#ffca72"/><rect x="62" y="64" width="316" height="370" rx="20" fill="url(#coverGlass)" stroke="#8feaff" stroke-opacity=".7" stroke-width="2"/><path d="M82 116h276" stroke="#8feaff" stroke-opacity=".45"/><circle cx="91" cy="91" r="5" fill="#ff708c"/><circle cx="108" cy="91" r="5" fill="#ffca72"/><circle cx="125" cy="91" r="5" fill="#69e5c5"/><rect x="92" y="141" width="255" height="34" rx="8" fill="#0c2852" fill-opacity=".75" stroke="#76dff4" stroke-opacity=".5"/><text x="109" y="163" fill="#d8f7ff" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">ARKIB PENDIDIKAN DIGITAL</text><path d="M112 258c36-29 70-34 107-8 38-26 74-21 109 8v99c-36-21-72-22-109 0-37-22-72-21-107 0z" fill="#0d2853" stroke="#67e3f0" stroke-width="2.5"/><path d="M219 250v107" stroke="#7ae7ed" stroke-width="2"/><path d="M129 281c24-10 48-8 69 2m-69 19c24-10 48-8 69 2m43-21c22-10 45-11 69-2m-69 21c22-10 45-11 69-2" fill="none" stroke="#8feaff" stroke-width="3" stroke-linecap="round"/><path d="M111 390h220" stroke="#75dff0" stroke-opacity=".55"/><rect x="113" y="402" width="78" height="7" rx="3.5" fill="#51d9e6"/><rect x="201" y="402" width="57" height="7" rx="3.5" fill="#8c91ff"/><rect x="268" y="402" width="62" height="7" rx="3.5" fill="#ffca72"/><path d="M44 190h38m276 92h40M33 277h48m266-158h52" stroke="#58d9ee" stroke-opacity=".65" stroke-width="2"/></svg></div>' +
-      '<div class="cover-art-label"><span>JURNAL&nbsp; / &nbsp;ARKIB DIGITAL</span></div>' +
-      '<div class="cover-bottom"><span><b>' + recs.length + '</b> PROGRAM DIDOKUMENTASI</span><span>PPD LIMBANG&nbsp; / &nbsp;SARAWAK</span></div></section>';
+    var BULAN = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
+    var pad2 = function(n) { return ("0" + n).slice(-2); };
+    var fmtTarikh = function(s) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || "");
+      return m ? parseInt(m[3], 10) + " " + BULAN[parseInt(m[2], 10) - 1] + " " + m[1] : (s || "");
+    };
+    var tarikhRec = function(r) {
+      var t = fmtTarikh(r.mula) || "Tarikh tidak dinyatakan";
+      if (r.tamat && r.tamat !== r.mula) t += " – " + fmtTarikh(r.tamat);
+      return t;
+    };
+    var period = qObj.months.replace(/\s*—\s*/, " – ");
+    var ICON = {
+      tarikh: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+      tempat: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+      kamera: '<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>'
+    };
+    var icon = function(k) { return '<i><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg></i>'; };
+    var imgTag = function(u, eager) { return '<img src="' + esc(u) + '" alt=""' + (eager ? '' : ' loading="lazy"') + ' onerror="this.src=\'' + FALLBACK_IMG + '\'">'; };
+    var footer = function(left, pageNo) { return '<footer class="bk-footer"><span>' + left + '</span><span class="bk-page-no">' + pad2(pageNo) + '</span></footer>'; };
+    var running = '<div class="bk-running"><span class="bk-brand"><b>eBuletin PPD Limbang</b></span><span>' + qObj.vol + ' · ' + period + ' ' + year + '</span></div>';
 
-    var pages = recs.map(function(rec, idx) { return [{ rec: rec, idx: idx }]; });
+    // Sektor dan penomboran halaman: kulit (1), isi kandungan (2..), kemudian satu cerita bagi setiap halaman.
+    var sectorCounts = {};
+    recs.forEach(function(r) { var s = r.sektor || "Lain-lain"; sectorCounts[s] = (sectorCounts[s] || 0) + 1; });
+    var sectors = Object.keys(sectorCounts);
+    var FIRST_TOC = 26, NEXT_TOC = 32;
+    var tocPages = recs.length <= FIRST_TOC ? 1 : 1 + Math.ceil((recs.length - FIRST_TOC) / NEXT_TOC);
+    var firstStoryPage = 2 + tocPages;
 
-    var needsCont = recs.length > 16;
-    var continuationCount = needsCont ? Math.ceil((recs.length - 16) / 24) : 0;
-    var firstArtPg = 3 + continuationCount;
-    var pageMap = {}, secMap = {};
-    pages.forEach(function(items, pageIndex) {
-      items.forEach(function(item) { pageMap[item.idx] = firstArtPg + pageIndex; });
-    });
-    recs.forEach(function(rec, index) {
-      var sector = rec.sektor || "Lain-lain";
-      var pageNo = pageMap[index] || firstArtPg;
-      if (!secMap[sector]) secMap[sector] = { count: 0, min: pageNo, max: pageNo };
-      secMap[sector].count++;
-      secMap[sector].min = Math.min(secMap[sector].min, pageNo);
-      secMap[sector].max = Math.max(secMap[sector].max, pageNo);
-    });
-    var activeSecs = Object.keys(secMap);
-    var dirHTML = '<section class="directory-block"><div class="directory-heading"><span>INDEKS SEKTOR</span><strong>' + activeSecs.length + ' UNIT</strong></div><div class="directory-grid">' +
-      activeSecs.map(function(sector) {
-        var data = secMap[sector];
-        var range = data.min === data.max ? ("m/s " + data.min) : ("m/s " + data.min + "–" + data.max);
-        return '<div class="directory-item"><span>' + esc(sector) + '</span><strong>' + data.count + '</strong><small>' + range + '</small></div>';
-      }).join("") + '</div></section>';
+    // --- Kulit ---
+    var coverImgs = [];
+    recs.forEach(function(r) { var im = parseImages(r.pic); if (im.length && coverImgs.length < 3) coverImgs.push(im[0]); });
+    var mosaic = coverImgs.length
+      ? '<div class="bk-mosaic n' + coverImgs.length + '">' + coverImgs.map(function(u) { return '<div class="bk-m">' + imgTag(u, true) + '</div>'; }).join("") + '</div>'
+      : '<div class="bk-mosaic empty"></div>';
+    var html = '<section class="a4-page bk-page bk-cover" style="' + cssVars + '">' +
+      '<div class="bk-topbar"></div>' +
+      '<div class="bk-cover-head"><img src="assets/logo-ppdl.png" alt="Kementerian Pendidikan — Pejabat Pendidikan Daerah Limbang">' +
+        '<div class="bk-cover-issue"><span>EDISI</span><strong>' + issueNo + '</strong><small>' + year + '</small></div></div>' +
+      mosaic +
+      '<div class="bk-cover-panel">' +
+        '<div class="bk-cover-overline">SOROTAN SUKU TAHUNAN</div>' +
+        '<h1 class="bk-cover-title">eBuletin<span>Pejabat Pendidikan Daerah Limbang</span></h1>' +
+        '<div><span class="bk-cover-period">' + period + ' ' + year + '</span></div>' +
+        '<div class="bk-cover-picks"><div class="bk-cover-picks-lbl">SOROTAN DALAM EDISI INI</div>' + recs.slice(0, 3).map(function(r, i) { return '<div class="bk-cover-pick"><b>' + pad2(i + 1) + '</b><span>' + esc(r.tajuk) + '</span></div>'; }).join("") + '</div>' +
+        '<div class="bk-cover-stats">' +
+          '<div><strong>' + recs.length + '</strong><span>PROGRAM DIDOKUMENTASI</span></div>' +
+          '<div><strong>' + sectors.length + '</strong><span>SEKTOR / UNIT</span></div>' +
+          '<div><strong>' + issueNo + '</strong><span>EDISI ' + year + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      footer('<b>SPaDe</b> · SISTEM PENGUMPULAN DATA eBULETIN', 1) +
+      '</section>';
 
-    function tocRow(rec, index) {
-      return '<article class="toc-entry"><span class="toc-number">' + ("0" + (index + 1)).slice(-2) + '</span><div class="toc-entry-copy"><span>' + esc(rec.sektor || "Lain-lain") + '</span><strong>' + esc(rec.tajuk) + '</strong></div><span class="toc-entry-page">' + ("0" + (pageMap[index] || firstArtPg)).slice(-2) + '</span></article>';
+    // --- Isi kandungan ---
+    function tocItem(r, i) {
+      return '<div class="bk-toc-item"><span class="bk-toc-no">' + pad2(i + 1) + '</span>' +
+        '<div class="bk-toc-copy"><strong>' + esc(r.tajuk) + '</strong><span>' + esc(r.sektor || "Lain-lain") + ' · ' + esc(fmtTarikh(r.mula)) + '</span></div>' +
+        '<span class="bk-toc-pg">' + pad2(firstStoryPage + i) + '</span></div>';
     }
-    var indexHighlights = recs.filter(function(rec) { return parseImages(rec.pic).length > 0; }).slice(0, 2);
-    var indexShowcaseHTML = indexHighlights.length
-      ? '<aside class="index-showcase" aria-label="Sorotan bergambar">' + indexHighlights.map(function(rec, i) {
-          return '<article class="index-highlight"><img src="' + esc(parseImages(rec.pic)[0]) + '" alt="" loading="lazy" onerror="this.src=\'' + FALLBACK_IMG + '\'"><div class="index-highlight-copy"><span>' + (i === 0 ? 'SOROTAN MUKA DEPAN' : 'CERITA PILIHAN') + ' · ' + esc(rec.sektor || 'PROGRAM') + '</span><strong>' + esc(rec.tajuk) + '</strong></div></article>';
-        }).join("") + '</aside>'
-      : '<aside class="index-showcase"><div class="index-highlight index-highlight-copy"><span>ARKIB PENDIDIKAN LIMBANG</span><strong>Program, warga dan pencapaian daerah</strong></div><div class="index-highlight index-highlight-copy"><span>EDISI ' + qObj.vol + '</span><strong>' + qObj.months + ' ' + year + '</strong></div></aside>';
-    var firstIndexLimit = needsCont ? 16 : recs.length;
-    var html = covHTML +
-      '<section class="a4-page index-page" style="' + cssVars + '"><div class="index-topline"><span>PPD LIMBANG&nbsp; / &nbsp;ARKIB DIGITAL</span><span>' + qObj.vol + ' · ' + year + '</span></div>' +
-      '<div class="index-intro"><div><span class="index-overline">DALAM EDISI INI</span><h2>Isi<br>Kandungan</h2><p>Rekod program dan cerita komuniti pendidikan Limbang.</p></div>' +
-      '<div class="index-stat"><strong>' + recs.length + '</strong><span>PROGRAM<br>DIKONGSI</span><i>' + activeSecs.length + ' sektor</i></div></div>' +
-      '<div class="index-layout"><div class="toc-list" style="--toc-rows:' + Math.max(1, Math.ceil(firstIndexLimit / 2)) + '">' + recs.slice(0, firstIndexLimit).map(function(rec, i) { return tocRow(rec, i); }).join("") + '</div>' + indexShowcaseHTML + '</div>' +
-      (!needsCont ? dirHTML : '') +
-      '<div class="index-footer"><span>eBULETIN LIMBANG</span><span>02</span></div></section>';
-
-    if (needsCont) {
-      var remaining = recs.slice(firstIndexLimit);
-      for (var offset = 0; offset < remaining.length; offset += 24) {
-        var chunk = remaining.slice(offset, offset + 24);
-        var lastIndexPage = offset + 24 >= remaining.length;
-        var indexPageNo = 3 + Math.floor(offset / 24);
-        html += '<section class="a4-page index-page continuation-page" style="' + cssVars + '"><div class="index-topline"><span>ARKIB DIGITAL&nbsp; / &nbsp;INDEKS SAMBUNGAN</span><span>' + qObj.vol + ' · ' + year + '</span></div>' +
-          '<div class="continuation-title"><span>ISI KANDUNGAN</span><h2>Sambungan<span>.</span></h2><p>Senarai penuh program edisi ' + qObj.months + '</p></div>' +
-          '<div class="toc-list continuation-list" style="--toc-rows:' + Math.max(1, Math.ceil(chunk.length / 2)) + '">' + chunk.map(function(rec, i) { return tocRow(rec, firstIndexLimit + offset + i); }).join("") + '</div>' +
-          (lastIndexPage ? dirHTML : '') +
-          '<div class="index-footer"><span>eBULETIN LIMBANG&nbsp; / &nbsp;' + qObj.vol + '</span><span>' + ("0" + indexPageNo).slice(-2) + '</span></div></section>';
-      }
+    for (var t = 0; t < tocPages; t++) {
+      var start = t === 0 ? 0 : FIRST_TOC + (t - 1) * NEXT_TOC;
+      var chunk = recs.slice(start, start + (t === 0 ? FIRST_TOC : NEXT_TOC));
+      var rowsPerCol = Math.max(1, Math.ceil(chunk.length / 2));
+      html += '<section class="a4-page bk-page bk-toc-page" style="' + cssVars + '"><div class="bk-topbar"></div><div class="bk-body">' + running +
+        (t === 0
+          ? '<div class="bk-toc-intro"><div><div class="bk-eyebrow">Dalam edisi ini</div><h2 class="bk-toc-title">Isi Kandungan</h2><div class="bk-toc-lead">Sorotan program dan aktiviti warga pendidikan daerah Limbang, ' + period + ' ' + year + '.</div></div>' +
+            '<div class="bk-toc-stat"><div><strong>' + recs.length + '</strong><span>PROGRAM</span></div><div><strong>' + sectors.length + '</strong><span>SEKTOR / UNIT</span></div></div></div>' +
+            '<div class="bk-sectors"><div class="bk-sectors-lbl">INDEKS SEKTOR</div>' + sectors.map(function(s) { return '<span class="bk-sector">' + esc(s) + '<b>' + sectorCounts[s] + '</b></span>'; }).join("") + '</div>'
+          : '<div class="bk-toc-intro"><div><div class="bk-eyebrow">Sambungan</div><h2 class="bk-toc-title">Isi Kandungan</h2></div></div>') +
+        '<div class="bk-toc" style="--rows:' + rowsPerCol + '">' + chunk.map(function(r, i) { return tocItem(r, start + i); }).join("") + '</div>' +
+        '</div>' + footer('ISI KANDUNGAN · ' + qObj.vol + ' ' + year, 2 + t) + '</section>';
     }
 
-    pages.forEach(function(items, pageIndex) {
-      var pageNo = firstArtPg + pageIndex;
-      var count = items.length;
-      var pageLayout = ["layout-photo-right", "layout-photo-left", "layout-photo-top", "layout-photo-bottom"][pageIndex % 4];
-      var stories = items.map(function(item) {
-        var rec = item.rec;
-        var images = parseImages(rec.pic);
-        var media = images.length
-          ? '<div class="story-media ' + (images.length > 8 ? 'image-count-many' : 'image-count-' + images.length) + '">' + images.map(function(url, imageIndex) {
-              return '<div class="story-image image-' + (imageIndex + 1) + '"><img src="' + esc(url) + '" alt="Foto program ' + (imageIndex + 1) + '" loading="lazy" onerror="this.src=\'' + FALLBACK_IMG + '\'"></div>';
-            }).join("") + '<span class="story-image-count">' + images.length + ' FOTO</span></div>'
-          : '<div class="story-media story-no-image"><span>' + ("0" + (item.idx + 1)).slice(-2) + '</span><small>CATATAN<br>PROGRAM</small></div>';
-        var description = (rec.penerangan || "").trim();
-        return '<article class="mag-art"><div class="story-copy"><div class="story-kicker"><span>' + esc(rec.sektor || "Lain-lain") + '</span><span>NO. ' + ("0" + (item.idx + 1)).slice(-2) + '</span></div>' +
-          '<h2 class="story-title">' + esc(rec.tajuk) + '</h2><div class="story-meta"><span>' + esc(rec.mula || "Tarikh tidak dinyatakan") + '</span><span>' + esc(rec.tempat || "Tempat tidak dinyatakan") + '</span></div>' +
-          '<div class="story-text">' + esc(description || "Maklumat program belum disertakan.") + '</div></div>' + media + '</article>';
-      }).join("");
-      html += '<section class="a4-page story-page ' + pageLayout + '" style="' + cssVars + '"><div class="story-running-head"><span><b>SPaDe</b>&nbsp; / &nbsp;JURNAL PENDIDIKAN LIMBANG</span><span>' + qObj.vol + ' · ' + qObj.months.toUpperCase() + ' ' + year + '</span></div>' +
-        '<div class="story-page-heading"><span>CATATAN PROGRAM&nbsp; / &nbsp;' + ("0" + (pageIndex + 1)).slice(-2) + '</span><span>CERITA ' + ("0" + (pageIndex + 1)).slice(-2) + ' / ' + recs.length + '</span></div>' +
-        '<div class="articles-stack count-' + count + '">' + stories + '</div>' +
-        '<div class="story-page-footer"><span>PEJABAT PENDIDIKAN DAERAH LIMBANG · SARAWAK</span><strong>' + ("0" + pageNo).slice(-2) + '</strong></div></section>';
+    // --- Halaman cerita ---
+    recs.forEach(function(rec, idx) {
+      var images = parseImages(rec.pic);
+      var text = (rec.penerangan || "").trim() || "Maklumat program belum disertakan.";
+      var len = text.length;
+      var density = len > 2200 ? " d3" : (len > 1500 ? " d2" : (len > 850 ? " d1" : ""));
+      var hero = images.length
+        ? '<div class="bk-hero">' + imgTag(images[0], idx < 2) + '<span class="bk-hero-no">CERITA <b>' + pad2(idx + 1) + '</b> / ' + pad2(recs.length) + '</span>' +
+            '<span class="bk-hero-count">' + icon("kamera") + images.length + ' FOTO</span></div>'
+        : '<div class="bk-hero empty"><strong>' + pad2(idx + 1) + '</strong><span>CATATAN PROGRAM<br>' + esc(rec.sektor || "") + '</span></div>';
+      var rest = images.slice(1);
+      var shown = rest.slice(0, 4);
+      var strip = shown.length
+        ? '<div class="bk-strip" style="--n:' + shown.length + '">' + shown.map(function(u, k) {
+            var more = (k === shown.length - 1 && rest.length > shown.length) ? ' class="more" data-more="+' + (rest.length - shown.length + 1) + '"' : '';
+            return '<div' + more + '>' + imgTag(u) + '</div>';
+          }).join("") + '</div>'
+        : '';
+      html += '<section class="a4-page bk-page bk-story' + density + '" style="' + cssVars + '"><div class="bk-topbar"></div><div class="bk-body">' + running +
+        hero +
+        '<div class="bk-story-head"><span class="bk-chip">' + esc(rec.sektor || "Lain-lain") + '</span>' +
+          '<h2 class="bk-story-title' + ((rec.tajuk || "").length > 110 ? ' long' : '') + '">' + esc(rec.tajuk) + '</h2></div>' +
+        '<div class="bk-meta"><span>' + icon("tarikh") + esc(tarikhRec(rec)) + '</span><span>' + icon("tempat") + esc(rec.tempat || "Tempat tidak dinyatakan") + '</span></div>' +
+        '<div class="bk-text-wrap"><div class="bk-text' + (len < 380 ? ' one-col' : '') + (len >= 250 && /^[A-Za-zÀ-ÿ]/.test(text) ? ' dropcap' : '') + '">' + esc(text) + '</div></div>' +
+        strip +
+        '</div>' + footer('PEJABAT PENDIDIKAN DAERAH LIMBANG · SARAWAK', firstStoryPage + idx) + '</section>';
     });
     document.getElementById("magViewport").innerHTML = html;
   };
