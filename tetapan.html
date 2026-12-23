@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="spade.css?v=buletin-v2-20261214">
-  <script type="module" src="spade.js?v=buletin-v2-20261214"></script>
+  <link rel="stylesheet" href="spade.css?v=edit-images-20261223">
+  <script type="module" src="spade.js?v=edit-images-20261223"></script>
 </head>
 <body data-page="tetapan">
 <div class="app-shell">
@@ -30,7 +30,7 @@
     <div class="nav-bar">
       <a class="nav-btn" href="index.html">📰 Feed eBuletin</a>
       <a class="nav-btn" href="pengisian.html">➕ Pengisian</a>
-      <a class="nav-btn active" href="tetapan.html?v=edit-authenticated-records-20261210" aria-current="page">⚙️ Tetapan</a>
+      <a class="nav-btn active" href="tetapan.html?v=edit-images-20261223" aria-current="page">⚙️ Tetapan</a>
       <a class="nav-btn" href="analitik.html">📊 Analitik</a>
       <a class="nav-btn" href="muat-turun.html">⬇️ Muat Turun</a>
       <a class="nav-btn" href="kenali.html">ℹ️ Kenali SPaDe</a>
@@ -89,6 +89,15 @@
       <div class="field full"><label>Objektif</label><textarea id="ePenerangan" class="textarea" rows="4" maxlength="5000" required></textarea></div>
       <div class="field full"><label>Dapatan</label><textarea id="eDapatan" class="textarea" rows="4" maxlength="5000"></textarea></div>
       <div class="field full"><label>Tindak Susul</label><textarea id="eTindansusul" class="textarea" rows="4" maxlength="5000"></textarea></div>
+      <div id="editImageField" class="field full">
+        <label>Lampiran Gambar <span id="editImageCount" style="font-weight:500;color:#64748b;"></span></label>
+        <div id="editImageStrip" class="preview-strip" style="margin-top:0;margin-bottom:10px;"></div>
+        <div id="editDropZone" class="drop-zone" onclick="document.getElementById('eImages').click()">
+          <div style="font-weight:700; color:#334155;">📸 Klik untuk tambah gambar</div>
+          <input id="eImages" type="file" accept="image/*" multiple style="display:none;" onchange="window.handleEditImageFiles(this.files)">
+        </div>
+        <p style="color:#475569;font-size:12px;margin-top:8px;">Tekan ✕ untuk memadam gambar. Perubahan gambar hanya disimpan selepas menekan "Simpan Perubahan". Maksimum 4 gambar.</p>
+      </div>
       <div class="field full" style="display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" class="btn btn-outline" onclick="window.closeModal('editModal')">Batal</button>
         <button id="btnSaveEdit" type="submit" class="btn btn-primary">Simpan Perubahan</button>

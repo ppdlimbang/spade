@@ -1,1 +1,1 @@
-export * from './supabase-client.js?v=edit-authenticated-records-20261210';
+export * from './supabase-client.js?v=edit-images-20261223';

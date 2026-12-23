@@ -79,7 +79,7 @@ grant insert (tajuk, sektor, tempat, mula, tamat, tarikh, sasaran, penerangan, d
 grant update (pic, media, documents) on public.activities to anon;
 grant insert on public.activities to authenticated;
 revoke update on public.activities from authenticated;
-grant update (tajuk, sektor, tempat, mula, tamat, tarikh, sasaran, penerangan, dapatan, tindansusul, updated_at) on public.activities to authenticated;
+grant update (tajuk, sektor, tempat, mula, tamat, tarikh, sasaran, penerangan, dapatan, tindansusul, updated_at, pic, media) on public.activities to authenticated;
 grant delete on public.activities to authenticated;
 grant insert on public.feedback to anon, authenticated;
 grant select on public.staff to authenticated;
@@ -96,5 +96,6 @@ drop policy if exists spade_media_public_read on storage.objects;
 create policy spade_media_public_read on storage.objects for select to anon, authenticated
   using (bucket_id = 'spade-media');
 drop policy if exists spade_media_staff_delete on storage.objects;
-create policy spade_media_staff_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'spade-media' and exists (select 1 from public.staff where user_id = auth.uid()));
+drop policy if exists spade_media_authenticated_delete on storage.objects;
+create policy spade_media_authenticated_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'spade-media' and auth.uid() is not null);

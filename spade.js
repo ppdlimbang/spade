@@ -1,5 +1,5 @@
 let backendApi = null;
-try { backendApi = await import('./backend-client.js?v=edit-authenticated-records-20261210'); }
+try { backendApi = await import('./backend-client.js?v=edit-images-20261223'); }
 catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
 (function() {
   var isGasMode = typeof google !== "undefined" && !!google.script?.run;
@@ -58,7 +58,7 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
   }
 
   window.switchTab = function(tabId) {
-    var files = { feed: "index.html", pengisian: "pengisian.html", tetapan: "tetapan.html?v=edit-authenticated-records-20261210", analitik: "analitik.html", muatturun: "muat-turun.html", kenali: "kenali.html" };
+    var files = { feed: "index.html", pengisian: "pengisian.html", tetapan: "tetapan.html?v=edit-images-20261223", analitik: "analitik.html", muatturun: "muat-turun.html", kenali: "kenali.html" };
     window.location.href = files[tabId] || "index.html";
   };
 
@@ -303,20 +303,24 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     });
   }
 
-  window.handleImageFiles = function(files) {
-    var input = document.getElementById("fImages");
+  var MAX_IMAGES = 4;
+  var editImages = [];        // gambar sedia ada yang dikekalkan semasa edit
+  var editRemovedImages = []; // gambar sedia ada yang dibuang semasa edit
+  var editPendingImages = []; // gambar baharu (data URL) untuk ditambah semasa edit
+
+  function processImageFiles(files, inputId, currentCount, onAdded) {
+    var input = document.getElementById(inputId);
     var selected = Array.prototype.slice.call(files || []);
-    var slots = 4 - pendingImages.length;
+    var slots = MAX_IMAGES - currentCount;
     if (!selected.length) return;
     if (imageProcessing) { input.value = ""; return; }
-    if (selected.length > slots) showStatus("Maksimum 4 gambar boleh dilampirkan pada satu rekod.", "error");
-    selected = selected.slice(0, slots);
+    if (selected.length > slots) showStatus("Maksimum " + MAX_IMAGES + " gambar boleh dilampirkan pada satu rekod.", "error");
+    selected = selected.slice(0, Math.max(0, slots));
     if (!selected.length) { input.value = ""; return; }
     imageProcessing = true;
     input.disabled = true;
     Promise.all(selected.map(compressImageFile)).then(function(images) {
-      pendingImages = pendingImages.concat(images);
-      window.renderImagePreviews();
+      onAdded(images);
       showStatus("Gambar sedia disimpan bersama rekod.", "info");
     }).catch(function(err) {
       showStatus(err.message || "Gambar tidak dapat diproses.", "error");
@@ -324,6 +328,13 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
       imageProcessing = false;
       input.disabled = false;
       input.value = "";
+    });
+  }
+
+  window.handleImageFiles = function(files) {
+    processImageFiles(files, "fImages", pendingImages.length, function(images) {
+      pendingImages = pendingImages.concat(images);
+      window.renderImagePreviews();
     });
   };
 
@@ -333,6 +344,46 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     }).join("");
   };
   window.removePendingImg = function(i) { pendingImages.splice(i, 1); window.renderImagePreviews(); };
+
+  function existingImagesOf(rec) {
+    var media = Array.isArray(rec.media) ? rec.media.filter(function(m) { return m && m.url && (!m.kind || m.kind === "image"); }) : [];
+    if (media.length) return media.map(function(m) { return Object.assign({ kind: "image" }, m); });
+    // Rekod lama: hanya ada senarai URL dalam lajur pic.
+    return String(rec.pic || "").split(/\n|,(?=\s*https?:\/\/)/).map(function(s) { return s.trim(); }).filter(Boolean)
+      .map(function(url) { return { kind: "image", url: url, key: null, name: "" }; });
+  }
+
+  window.handleEditImageFiles = function(files) {
+    processImageFiles(files, "eImages", editImages.length + editPendingImages.length, function(images) {
+      editPendingImages = editPendingImages.concat(images);
+      window.renderEditImages();
+    });
+  };
+
+  window.renderEditImages = function() {
+    var strip = document.getElementById("editImageStrip");
+    if (!strip) return;
+    var kept = editImages.map(function(img, i) {
+      var src = parseImages(img.url)[0] || img.url;
+      return '<div class="preview-item"><img src="' + esc(src) + '" alt="" onerror="this.src=\'' + FALLBACK_IMG + '\'"><button type="button" class="preview-del" title="Padam gambar" onclick="window.removeEditImage(' + i + ')">✕</button></div>';
+    });
+    var fresh = editPendingImages.map(function(img, i) {
+      return '<div class="preview-item"><img src="' + img.data + '" alt=""><span class="preview-badge">BARU</span><button type="button" class="preview-del" title="Buang gambar" onclick="window.removeEditPendingImage(' + i + ')">✕</button></div>';
+    });
+    var total = editImages.length + editPendingImages.length;
+    strip.innerHTML = kept.concat(fresh).join("") || '<p style="color:#64748b;font-size:13px;">Tiada gambar dilampirkan.</p>';
+    var zone = document.getElementById("editDropZone");
+    if (zone) zone.style.display = total >= MAX_IMAGES ? "none" : "";
+    var count = document.getElementById("editImageCount");
+    if (count) count.textContent = total + " / " + MAX_IMAGES + " gambar";
+  };
+
+  window.removeEditImage = function(i) {
+    var removed = editImages.splice(i, 1)[0];
+    if (removed) editRemovedImages.push(removed);
+    window.renderEditImages();
+  };
+  window.removeEditPendingImage = function(i) { editPendingImages.splice(i, 1); window.renderEditImages(); };
 
   function dataUrlToBlob(dataUrl) {
     var parts = dataUrl.split(',');
@@ -449,6 +500,12 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     document.getElementById("ePenerangan").value = r.penerangan || "";
     document.getElementById("eDapatan").value = r.dapatan || "";
     document.getElementById("eTindansusul").value = r.tindansusul || "";
+    editImages = existingImagesOf(r);
+    editRemovedImages = [];
+    editPendingImages = [];
+    var imageField = document.getElementById("editImageField");
+    if (imageField) imageField.style.display = isSupabaseMode ? "" : "none";
+    window.renderEditImages();
     document.getElementById("editModal").classList.add("open");
   };
 
@@ -456,9 +513,14 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
     e.preventDefault();
     if (isSupabaseMode) {
       if (!authUser) { showStatus("Log masuk diperlukan untuk mengemas kini rekod.", "error"); return; }
+      if (imageProcessing) { showStatus("Tunggu sehingga gambar selesai dikecilkan.", "error"); return; }
       var backendEditBtn = document.getElementById("btnSaveEdit");
+      var editId = document.getElementById("eId").value;
+      var imagesChanged = editRemovedImages.length > 0 || editPendingImages.length > 0;
+      var newlyUploaded = [];
       backendEditBtn.disabled = true;
-      backendApi.updateSpadeActivity(document.getElementById("eId").value, {
+      backendEditBtn.textContent = imagesChanged ? "Menyimpan perubahan dan gambar..." : "Menyimpan...";
+      backendApi.updateSpadeActivity(editId, {
         tajuk: document.getElementById("eTajuk").value.trim(),
         sektor: document.getElementById("eSektor").value,
         tempat: document.getElementById("eTempat").value.trim(),
@@ -468,9 +530,25 @@ catch (err) { console.warn('Supabase backend tidak dapat dimuatkan.', err); }
         penerangan: document.getElementById("ePenerangan").value.trim(),
         dapatan: document.getElementById("eDapatan").value.trim(),
         tindansusul: document.getElementById("eTindansusul").value.trim()
-      }).then(function() { window.closeModal("editModal"); showStatus("Rekod berjaya dikemas kini.", "info"); window.loadAllData(true); })
-        .catch(function(err) { showStatus("Gagal kemas kini: " + (err && err.message ? err.message : err), "error"); })
-        .finally(function() { backendEditBtn.disabled = false; });
+      }).then(async function() {
+        if (!imagesChanged) return;
+        var stamp = Date.now();
+        for (var i = 0; i < editPendingImages.length; i++) {
+          newlyUploaded.push(await backendApi.uploadSpadeMedia(editId, dataUrlToBlob(editPendingImages[i].data), 'image', stamp + i));
+        }
+        await backendApi.setSpadeActivityImages(editId, editImages.concat(newlyUploaded));
+        newlyUploaded = []; // sudah disimpan pada rekod; jangan dipadam jika langkah seterusnya gagal
+        var oldKeys = editRemovedImages.map(function(img) { return img.key; }).filter(Boolean);
+        try { await backendApi.removeSpadeMediaFiles(oldKeys); }
+        catch (cleanupError) { console.warn('Fail gambar lama tidak dapat dipadam dari storan:', cleanupError); }
+      }).then(function() {
+        editPendingImages = []; editRemovedImages = [];
+        window.closeModal("editModal"); showStatus("Rekod berjaya dikemas kini.", "info"); window.loadAllData(true);
+      }).catch(async function(err) {
+        var keys = newlyUploaded.map(function(img) { return img.key; }).filter(Boolean);
+        if (keys.length) { try { await backendApi.removeSpadeMediaFiles(keys); } catch (cleanupError) { console.warn(cleanupError); } }
+        showStatus("Gagal kemas kini: " + (err && err.message ? err.message : err), "error");
+      }).finally(function() { backendEditBtn.disabled = false; backendEditBtn.textContent = "Simpan Perubahan"; });
       return;
     }
     var btn = document.getElementById("btnSaveEdit");
